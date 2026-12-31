@@ -102,11 +102,12 @@
     .buzzer-btn {
       background: linear-gradient(180deg, #ff5d78 0%, #e02448 100%);
       box-shadow: 0 12px 0 #8f112a, 0 20px 36px rgba(255, 59, 92, 0.45);
-      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
+      transition: transform 0.03s linear, box-shadow 0.03s linear;
       touch-action: manipulation;
       -webkit-tap-highlight-color: transparent;
       -webkit-user-select: none;
       user-select: none;
+      will-change: transform;
     }
     .buzzer-btn:hover:not(:disabled) { filter: brightness(1.08); }
     .buzzer-btn:active:not(:disabled) {
@@ -123,7 +124,7 @@
     .board-cell {
       background: rgba(17, 25, 76, 0.88);
       border: 2px solid rgba(255, 255, 255, 0.08);
-      transition: all 0.15s ease;
+      transition: background-color 0.04s linear, border-color 0.04s linear, transform 0.04s linear;
     }
     .board-cell:hover:not(:disabled) {
       background: #27358f;
@@ -148,6 +149,10 @@
     ::-webkit-scrollbar-track { background: #0f153e; }
     ::-webkit-scrollbar-thumb { background: #2c3a8a; border-radius: 9999px; }
     ::-webkit-scrollbar-thumb:hover { background: #ffd43b; }
+    button, [role="button"] {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
   </style>
 </head>
 <body class="flex flex-col min-h-screen">
@@ -178,7 +183,7 @@
         </svg>
       </div>
       <div class="text-left">
-        <div class="font-display text-2xl sm:text-3xl font-black tracking-tight text-yellow-300 leading-none group-hover:text-yellow-200 transition">
+        <div class="font-display text-2xl sm:text-3xl font-black tracking-tight text-yellow-300 leading-none group-hover:text-yellow-200 transition-none">
           БРЯК
         </div>
         <div class="text-[11px] sm:text-xs text-indigo-200 font-semibold">
@@ -198,16 +203,16 @@
         <span id="apiStatusText">Демо ИИ</span>
       </button>
 
-      <button id="muteBtn" type="button" title="Озвучка и звуки" class="p-2 rounded-full bg-indigo-900/70 border border-white/15 hover:border-yellow-300 text-white transition">
+      <button id="muteBtn" type="button" title="Озвучка и звуки" class="p-2 rounded-full bg-indigo-900/70 border border-white/15 hover:border-yellow-300 text-white transition-none">
         <span id="muteIcon">🔊</span>
       </button>
 
       <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-indigo-900/70 border border-white/15 text-xs font-bold text-indigo-100">
-        <button id="musicToggleBtn" type="button" title="Вкл/выкл новогоднюю музыку" class="hover:text-yellow-300 transition">🎄</button>
+        <button id="musicToggleBtn" type="button" title="Вкл/выкл новогоднюю музыку" class="hover:text-yellow-300 transition-none">🎄</button>
         <input id="musicVolumeSlider" type="range" min="0" max="100" value="35" title="Громкость новогодней музыки" class="w-16 accent-yellow-400 cursor-pointer" />
       </div>
 
-      <button id="openSettingsBtn" type="button" class="px-3.5 py-2 rounded-full bg-yellow-400 hover:bg-yellow-300 text-[#141b4d] font-bold text-xs sm:text-sm shadow-lg transition">
+      <button id="openSettingsBtn" type="button" class="px-3.5 py-2 rounded-full bg-yellow-400 hover:bg-yellow-300 text-[#141b4d] font-bold text-xs sm:text-sm shadow-lg transition-none">
         ⚙️ Настройки ИИ
       </button>
     </div>
@@ -234,10 +239,10 @@
           </p>
 
           <div class="flex flex-wrap gap-3 sm:gap-4 pt-1">
-            <button id="goTvBtn" type="button" class="px-7 py-4 rounded-2xl bg-yellow-400 hover:bg-yellow-300 text-[#141b4d] font-display font-extrabold text-lg shadow-[0_6px_0_#c29200] active:translate-y-1 active:shadow-[0_2px_0_#c29200] transition">
+            <button id="goTvBtn" type="button" class="px-7 py-4 rounded-2xl bg-yellow-400 hover:bg-yellow-300 text-[#141b4d] font-display font-extrabold text-lg shadow-[0_6px_0_#c29200] active:translate-y-1 active:shadow-[0_2px_0_#c29200] transition-none">
               📺 Экран ТВ (Ведущий)
             </button>
-            <button id="goPlayerBtn" type="button" class="px-7 py-4 rounded-2xl bg-[#ff3b5c] hover:bg-[#ff5270] text-white font-display font-extrabold text-lg shadow-[0_6px_0_#a11630] active:translate-y-1 active:shadow-[0_2px_0_#a11630] transition">
+            <button id="goPlayerBtn" type="button" class="px-7 py-4 rounded-2xl bg-[#ff3b5c] hover:bg-[#ff5270] text-white font-display font-extrabold text-lg shadow-[0_6px_0_#a11630] active:translate-y-1 active:shadow-[0_2px_0_#a11630] transition-none">
               📱 Пульт игрока
             </button>
           </div>
@@ -316,8 +321,8 @@
             <div class="text-[11px] uppercase tracking-wider text-indigo-300 font-bold">Код комнаты</div>
             <div class="flex items-center gap-2">
               <span id="tvRoomCode" class="font-display text-2xl font-black text-yellow-300 tracking-widest">NEWY</span>
-              <button id="changeRoomBtn" type="button" title="Сгенерировать новый код" class="px-2 py-1 rounded-lg bg-indigo-900 hover:bg-indigo-700 text-xs font-bold transition">🎲</button>
-              <button id="openQrBtn" type="button" class="px-2.5 py-1 rounded-lg bg-indigo-800 hover:bg-indigo-700 text-xs font-bold transition">QR-код</button>
+              <button id="changeRoomBtn" type="button" title="Сгенерировать новый код" class="px-2 py-1 rounded-lg bg-indigo-900 hover:bg-indigo-700 text-xs font-bold transition-none">🎲</button>
+              <button id="openQrBtn" type="button" class="px-2.5 py-1 rounded-lg bg-indigo-800 hover:bg-indigo-700 text-xs font-bold transition-none">QR-код</button>
             </div>
           </div>
           <div class="h-8 w-px bg-white/10 hidden sm:block"></div>
@@ -328,16 +333,16 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-          <button id="openPlayersBtn" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-800 hover:bg-indigo-700 text-xs sm:text-sm font-bold transition">
+          <button id="openPlayersBtn" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-800 hover:bg-indigo-700 text-xs sm:text-sm font-bold transition-none">
             👥 Игроки (<span id="playersCountBtn">0</span>/5)
           </button>
-          <button id="clearAllPlayersBtn" type="button" class="px-3.5 py-2 rounded-xl bg-rose-700/85 hover:bg-rose-600 text-xs sm:text-sm font-bold transition">
+          <button id="clearAllPlayersBtn" type="button" class="px-3.5 py-2 rounded-xl bg-rose-700/85 hover:bg-rose-600 text-xs sm:text-sm font-bold transition-none">
             🗑 Очистить всех
           </button>
-          <button id="showFinaleBtn" type="button" class="px-3.5 py-2 rounded-xl bg-purple-700 hover:bg-purple-600 text-xs sm:text-sm font-bold transition">
+          <button id="showFinaleBtn" type="button" class="px-3.5 py-2 rounded-xl bg-purple-700 hover:bg-purple-600 text-xs sm:text-sm font-bold transition-none">
             🏆 Итоги
           </button>
-          <button id="resetGameBtn" type="button" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs sm:text-sm font-bold transition">
+          <button id="resetGameBtn" type="button" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs sm:text-sm font-bold transition-none">
             🔄 Новая игра
           </button>
         </div>
@@ -392,7 +397,7 @@
               <div id="recentNamesList" class="flex flex-wrap justify-center gap-1.5"></div>
             </div>
 
-            <button id="customJoinBtn" type="button" class="w-full py-3.5 rounded-2xl bg-yellow-400 hover:bg-yellow-300 text-[#141b4d] font-display font-black text-base shadow-[0_4px_0_#c29200] transition">
+            <button id="customJoinBtn" type="button" class="w-full py-3.5 rounded-2xl bg-yellow-400 hover:bg-yellow-300 text-[#141b4d] font-display font-black text-base shadow-[0_4px_0_#c29200] transition-none">
               Войти в игру
             </button>
           </div>
@@ -403,7 +408,7 @@
             <div class="text-left min-w-0 flex-1">
               <div class="flex items-center gap-2">
                 <div id="buzzerPlayerNameDisplay" class="font-display font-bold text-lg leading-tight truncate">Игрок</div>
-                <button id="editMyNameBtn" type="button" title="Изменить имя на лету" class="px-2 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-bold text-yellow-300 shrink-0 transition">✏️ Имя</button>
+                <button id="editMyNameBtn" type="button" title="Изменить имя на лету" class="px-2 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-bold text-yellow-300 shrink-0 transition-none">✏️ Имя</button>
               </div>
               <div class="text-[11px] text-indigo-300">Комната: <span id="activeRoomLabel" class="text-yellow-300 font-mono">NEWY</span></div>
             </div>
@@ -415,8 +420,8 @@
 
           <div id="liveRenameBox" class="hidden flex gap-2">
             <input id="liveRenameInput" type="text" maxlength="18" placeholder="Новое имя..." class="flex-1 px-3 py-2 rounded-xl bg-[#0b1033] border border-yellow-300/70 outline-none text-white text-sm font-bold" />
-            <button id="saveLiveNameBtn" type="button" class="px-4 py-2 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-[#141b4d] font-bold text-sm transition">ОК</button>
-            <button id="cancelLiveNameBtn" type="button" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition">✕</button>
+            <button id="saveLiveNameBtn" type="button" class="px-4 py-2 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-[#141b4d] font-bold text-sm transition-none">ОК</button>
+            <button id="cancelLiveNameBtn" type="button" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition-none">✕</button>
           </div>
 
           <div id="playerQuestionCard" class="hidden bg-[#0e1440] border border-indigo-400/40 rounded-2xl p-4 text-left space-y-1.5">
@@ -439,11 +444,11 @@
             <div class="text-sm font-bold text-yellow-300 text-center">🎉 Ты первый! Отвечай:</div>
             <div class="flex gap-2">
               <input id="remoteAnswerInput" type="text" placeholder="Напиши ответ..." class="flex-1 px-4 py-3 rounded-xl bg-[#0b1033] border-2 border-indigo-400 focus:border-yellow-300 outline-none text-white font-semibold" />
-              <button id="remoteMicBtn" type="button" title="Ответить голосом" class="px-4 py-3 rounded-xl bg-[#5b3df5] hover:bg-[#6d52ff] text-white font-bold text-lg transition">
+              <button id="remoteMicBtn" type="button" title="Ответить голосом" class="px-4 py-3 rounded-xl bg-[#5b3df5] hover:bg-[#6d52ff] text-white font-bold text-lg transition-none">
                 🎤
               </button>
             </div>
-            <button id="submitRemoteAnswerBtn" type="button" class="w-full py-3 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-[#0c1133] font-display font-black text-base transition">
+            <button id="submitRemoteAnswerBtn" type="button" class="w-full py-3 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-[#0c1133] font-display font-black text-base transition-none">
               Отправить ответ
             </button>
           </div>
@@ -470,8 +475,8 @@
         <p id="bestJokeText" class="font-display text-xl font-bold text-white"></p>
       </div>
       <div class="flex flex-wrap justify-center gap-4">
-        <button id="finaleBackBtn" type="button" class="px-6 py-3.5 rounded-2xl bg-indigo-800 hover:bg-indigo-700 font-bold transition">← К табло</button>
-        <button id="finaleResetBtn" type="button" class="px-6 py-3.5 rounded-2xl bg-yellow-400 hover:bg-yellow-300 text-[#141b4d] font-display font-extrabold transition">🔄 Сыграть ещё раз</button>
+        <button id="finaleBackBtn" type="button" class="px-6 py-3.5 rounded-2xl bg-indigo-800 hover:bg-indigo-700 font-bold transition-none">← К табло</button>
+        <button id="finaleResetBtn" type="button" class="px-6 py-3.5 rounded-2xl bg-yellow-400 hover:bg-yellow-300 text-[#141b4d] font-display font-extrabold transition-none">🔄 Сыграть ещё раз</button>
       </div>
     </section>
   </main>
@@ -484,7 +489,7 @@
           <span id="qCategory" class="px-3 py-1 rounded-full bg-indigo-800 text-indigo-100 text-xs sm:text-sm font-bold">Категория</span>
           <span id="qPoints" class="font-display font-black text-2xl text-yellow-300">300</span>
         </div>
-        <button id="closeQuestionBtn" type="button" class="text-indigo-300 hover:text-white font-bold text-sm px-3 py-1 rounded-lg hover:bg-white/10 transition">✕ Закрыть</button>
+        <button id="closeQuestionBtn" type="button" class="text-indigo-300 hover:text-white font-bold text-sm px-3 py-1 rounded-lg hover:bg-white/10 transition-none">✕ Закрыть</button>
       </div>
 
       <div class="p-5 sm:p-8 overflow-y-auto space-y-6">
@@ -510,7 +515,7 @@
             <span class="wave-bar"></span>
             <span class="wave-bar"></span>
           </div>
-          <button id="repeatQuestionBtn" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-800 hover:bg-indigo-700 text-xs font-bold transition">
+          <button id="repeatQuestionBtn" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-800 hover:bg-indigo-700 text-xs font-bold transition-none">
             🔊 Повторить
           </button>
         </div>
@@ -529,18 +534,18 @@
           <div class="flex flex-col sm:flex-row gap-2.5">
             <input id="answerInput" type="text" placeholder="Ответ своими словами..." class="flex-1 px-4 py-3.5 rounded-xl bg-[#141b4d] border-2 border-indigo-400 focus:border-yellow-300 outline-none text-white font-semibold text-base" />
             <div class="flex gap-2">
-              <button id="tvMicBtn" type="button" title="Ответить голосом" class="px-4 py-3.5 rounded-xl bg-[#5b3df5] hover:bg-[#6d52ff] text-white font-bold transition">
+              <button id="tvMicBtn" type="button" title="Ответить голосом" class="px-4 py-3.5 rounded-xl bg-[#5b3df5] hover:bg-[#6d52ff] text-white font-bold transition-none">
                 🎤
               </button>
-              <button id="checkAnswerBtn" type="button" class="flex-1 sm:flex-none px-6 py-3.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-[#141b4d] font-display font-black transition">
+              <button id="checkAnswerBtn" type="button" class="flex-1 sm:flex-none px-6 py-3.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-[#141b4d] font-display font-black transition-none">
                 Проверить
               </button>
             </div>
           </div>
           <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
-            <button id="manualCorrectBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-[#0c1133] font-bold text-xs transition">+ Очки вручную</button>
-            <button id="manualWrongBtn" type="button" class="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-bold text-xs transition">− Очки вручную</button>
-            <button id="resetBuzzerBtn" type="button" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs text-indigo-200 font-bold transition">Выбрать другого</button>
+            <button id="manualCorrectBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-[#0c1133] font-bold text-xs transition-none">+ Очки вручную</button>
+            <button id="manualWrongBtn" type="button" class="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-bold text-xs transition-none">− Очки вручную</button>
+            <button id="resetBuzzerBtn" type="button" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs text-indigo-200 font-bold transition-none">Выбрать другого</button>
           </div>
         </div>
 
@@ -559,8 +564,8 @@
             </div>
           </div>
           <div class="flex flex-wrap justify-center gap-3">
-            <button id="tryAnotherBtn" type="button" class="hidden px-5 py-3 rounded-xl bg-indigo-700 hover:bg-indigo-600 font-bold transition">Дать шанс другому</button>
-            <button id="finishQuestionBtn" type="button" class="px-7 py-3 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-[#141b4d] font-display font-black text-base transition">К табло →</button>
+            <button id="tryAnotherBtn" type="button" class="hidden px-5 py-3 rounded-xl bg-indigo-700 hover:bg-indigo-600 font-bold transition-none">Дать шанс другому</button>
+            <button id="finishQuestionBtn" type="button" class="px-7 py-3 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-[#141b4d] font-display font-black text-base transition-none">К табло →</button>
           </div>
         </div>
       </div>
@@ -585,9 +590,9 @@
         <div>
           <label class="block text-xs font-bold uppercase tracking-wider text-indigo-200 mb-2">Тон шуток Валеры</label>
           <div class="grid grid-cols-3 gap-2">
-            <button type="button" data-tone="Без мата" class="tone-btn py-2.5 rounded-xl font-bold text-sm border transition">Без мата</button>
-            <button type="button" data-tone="С матом" class="tone-btn py-2.5 rounded-xl font-bold text-sm border transition">С матом</button>
-            <button type="button" data-tone="Без шуток" class="tone-btn py-2.5 rounded-xl font-bold text-sm border transition">Без шуток</button>
+            <button type="button" data-tone="Без мата" class="tone-btn py-2.5 rounded-xl font-bold text-sm border transition-none">Без мата</button>
+            <button type="button" data-tone="С матом" class="tone-btn py-2.5 rounded-xl font-bold text-sm border transition-none">С матом</button>
+            <button type="button" data-tone="Без шуток" class="tone-btn py-2.5 rounded-xl font-bold text-sm border transition-none">Без шуток</button>
           </div>
         </div>
 
@@ -597,7 +602,7 @@
             <select id="voiceSelect" class="w-full px-3 py-2.5 rounded-xl bg-[#0b1033] border border-indigo-400/40 focus:border-yellow-300 outline-none text-white text-xs font-semibold">
               <option value="">Авто (лучший русский)</option>
             </select>
-            <button id="testVoiceBtn" type="button" class="mt-2 w-full py-2 rounded-xl bg-indigo-800 hover:bg-indigo-700 text-xs font-bold transition">
+            <button id="testVoiceBtn" type="button" class="mt-2 w-full py-2 rounded-xl bg-indigo-800 hover:bg-indigo-700 text-xs font-bold transition-none">
               🎤 Тест голоса Валеры
             </button>
           </div>
@@ -606,7 +611,7 @@
               Новогодняя музыка: <span id="musicVolumeValue" class="text-yellow-300">35%</span>
             </label>
             <div class="flex items-center gap-2 pt-1">
-              <button id="settingsMusicToggleBtn" type="button" class="px-3 py-2 rounded-xl bg-indigo-900 hover:bg-indigo-800 border border-white/15 text-xs font-bold transition">🎄 Вкл</button>
+              <button id="settingsMusicToggleBtn" type="button" class="px-3 py-2 rounded-xl bg-indigo-900 hover:bg-indigo-800 border border-white/15 text-xs font-bold transition-none">🎄 Вкл</button>
               <input id="settingsMusicSlider" type="range" min="0" max="100" value="35" class="flex-1 accent-yellow-400 cursor-pointer" />
             </div>
           </div>
@@ -620,8 +625,8 @@
       </div>
 
       <div class="flex justify-end gap-2 pt-2">
-        <button id="clearApiKeyBtn" type="button" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-bold transition">Сбросить ключ</button>
-        <button id="saveSettingsBtn" type="button" class="px-6 py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-[#141b4d] font-display font-extrabold text-sm transition">Сохранить</button>
+        <button id="clearApiKeyBtn" type="button" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-bold transition-none">Сбросить ключ</button>
+        <button id="saveSettingsBtn" type="button" class="px-6 py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-[#141b4d] font-display font-extrabold text-sm transition-none">Сохранить</button>
       </div>
     </div>
   </div>
@@ -636,7 +641,7 @@
       <div id="playersListModal" class="space-y-2 max-h-64 overflow-y-auto"></div>
       <div class="flex gap-2">
         <input id="newPlayerName" type="text" maxlength="18" placeholder="Имя нового игрока..." class="flex-1 px-4 py-2.5 rounded-xl bg-[#0b1033] border border-indigo-400/40 outline-none text-white text-sm" />
-        <button id="addPlayerBtn" type="button" class="px-4 py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-[#141b4d] font-bold text-sm transition">Добавить</button>
+        <button id="addPlayerBtn" type="button" class="px-4 py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-[#141b4d] font-bold text-sm transition-none">Добавить</button>
       </div>
     </div>
   </div>
@@ -651,7 +656,7 @@
       <p class="text-xs text-indigo-200">Код комнаты: <strong id="qrRoomCode" class="text-yellow-300 font-mono text-sm">NEWY</strong></p>
       <div id="qrContainer" class="w-48 h-48 mx-auto bg-white p-3 rounded-2xl flex items-center justify-center"></div>
       <div id="qrLinkText" class="text-[11px] font-mono text-indigo-300 break-all bg-[#0b1033] p-2.5 rounded-xl"></div>
-      <button id="copyQrLinkBtn" type="button" class="w-full py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-[#141b4d] font-bold text-sm transition">Скопировать ссылку</button>
+      <button id="copyQrLinkBtn" type="button" class="w-full py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-[#141b4d] font-bold text-sm transition-none">Скопировать ссылку</button>
     </div>
   </div>
 
@@ -1233,7 +1238,7 @@
         }
         wrap.classList.remove('hidden');
         list.innerHTML = names.map((n) =>
-          `<button type="button" data-recent-name="${String(n).replace(/"/g, '&quot;')}" class="recent-name-chip px-2.5 py-1 rounded-full bg-indigo-900/90 hover:bg-indigo-700 border border-indigo-400/30 text-xs font-bold text-indigo-100 transition">${n}</button>`
+          `<button type="button" data-recent-name="${String(n).replace(/"/g, '&quot;')}" class="recent-name-chip px-2.5 py-1 rounded-full bg-indigo-900/90 hover:bg-indigo-700 border border-indigo-400/30 text-xs font-bold text-indigo-100 transition-none">${n}</button>`
         ).join('');
       }
 
@@ -1311,7 +1316,7 @@
         if (immediate) {
           await flush();
         } else if (!pendingCloudTimer) {
-          pendingCloudTimer = setTimeout(flush, 90);
+          pendingCloudTimer = setTimeout(flush, 0);
         }
       }
 
@@ -1501,7 +1506,7 @@
           await writeRoomToCloud({ status: 'answering', activeResponderId: playerId }, true);
         }
 
-        setTimeout(() => { buzzLock = false; }, 350);
+        setTimeout(() => { buzzLock = false; }, 80);
       }
 
       function handleLocalPlayerJoin(id, name, online = true) {
@@ -1740,19 +1745,19 @@
             ? '<span class="text-yellow-300 font-black">🎤 Отвечает</span>'
             : (isOnline ? '<span class="text-emerald-400 font-bold">● В сети</span>' : '<span class="text-indigo-400">○ Офлайн</span>');
 
-          return `<div class="bg-[#0e1440] border-2 ${active ? 'border-yellow-300 shadow-[0_0_20px_rgba(255,212,59,0.4)]' : 'border-white/10'} rounded-2xl p-3 text-center transition flex flex-col justify-between gap-2">
+          return `<div class="bg-[#0e1440] border-2 ${active ? 'border-yellow-300 shadow-[0_0_20px_rgba(255,212,59,0.4)]' : 'border-white/10'} rounded-2xl p-3 text-center transition-none flex flex-col justify-between gap-2">
             <div class="flex items-center justify-between text-xs text-indigo-300 font-bold">
               <span>[${idx + 1}] ${statusLabel}</span>
-              <button type="button" data-kick-tv="${p.id}" title="Удалить игрока из комнаты" class="w-6 h-6 rounded-lg bg-rose-500/20 hover:bg-rose-500 text-rose-200 hover:text-white font-black text-xs flex items-center justify-center transition">✕</button>
+              <button type="button" data-kick-tv="${p.id}" title="Удалить игрока из комнаты" class="w-6 h-6 rounded-lg bg-rose-500/20 hover:bg-rose-500 text-rose-200 hover:text-white font-black text-xs flex items-center justify-center transition-none">✕</button>
             </div>
             <div class="flex items-center justify-between gap-2">
               <div class="font-display font-bold text-base truncate text-left">${p.name}</div>
               <span class="text-yellow-300 font-display text-lg font-black shrink-0">${p.score}</span>
             </div>
             <div class="grid grid-cols-3 gap-1.5">
-              <button type="button" data-score-delta="-100" data-player-id="${p.id}" class="py-1.5 rounded-xl bg-white/10 hover:bg-rose-500/80 text-white text-xs font-black transition">−100</button>
-              <button type="button" data-sim-buzz="${p.id}" class="py-1.5 rounded-xl bg-[#ff3b5c] hover:bg-[#ff5270] text-white text-xs font-black uppercase transition">Жми!</button>
-              <button type="button" data-score-delta="100" data-player-id="${p.id}" class="py-1.5 rounded-xl bg-white/10 hover:bg-emerald-500/80 text-white text-xs font-black transition">+100</button>
+              <button type="button" data-score-delta="-100" data-player-id="${p.id}" class="py-1.5 rounded-xl bg-white/10 hover:bg-rose-500/80 text-white text-xs font-black transition-none">−100</button>
+              <button type="button" data-sim-buzz="${p.id}" class="py-1.5 rounded-xl bg-[#ff3b5c] hover:bg-[#ff5270] text-white text-xs font-black uppercase transition-none">Жми!</button>
+              <button type="button" data-score-delta="100" data-player-id="${p.id}" class="py-1.5 rounded-xl bg-white/10 hover:bg-emerald-500/80 text-white text-xs font-black transition-none">+100</button>
             </div>
           </div>`;
         }).join('');
@@ -1808,7 +1813,7 @@
           return;
         }
         container.innerHTML = state.players.map((p, idx) =>
-          `<button type="button" data-pick="${p.id}" class="px-5 py-3 rounded-2xl bg-[#ff3b5c] hover:bg-[#ff5270] text-white font-display font-black text-base shadow-[0_4px_0_#a11630] transition">[${idx + 1}] ${p.name}</button>`
+          `<button type="button" data-pick="${p.id}" class="px-5 py-3 rounded-2xl bg-[#ff3b5c] hover:bg-[#ff5270] text-white font-display font-black text-base shadow-[0_4px_0_#a11630] transition-none">[${idx + 1}] ${p.name}</button>`
         ).join('');
       }
 
@@ -2356,9 +2361,54 @@
           btn.addEventListener('click', () => selectTone(btn.dataset.tone));
         });
 
+        let lastDocTouchAction = 0;
+        const handleButtonAction = (target) => {
+          if (!target || target.disabled) return false;
+          if (target.matches('button[data-cat][data-q]')) {
+            openQuestion(Number(target.dataset.cat), Number(target.dataset.q));
+            return true;
+          } else if (target.matches('button[data-kick-tv]')) {
+            kickPlayer(target.dataset.kickTv);
+            return true;
+          } else if (target.matches('button[data-score-delta]')) {
+            adjustPlayerScore(target.dataset.playerId, Number(target.dataset.scoreDelta));
+            return true;
+          } else if (target.matches('button[data-sim-buzz]')) {
+            const modal = $('questionModal');
+            if (modal && !modal.classList.contains('hidden') && !state.activeResponderId) {
+              handleLocalBuzz(target.dataset.simBuzz);
+            } else {
+              showToast('Сначала выбери вопрос на табло!');
+            }
+            return true;
+          } else if (target.matches('button[data-pick]')) {
+            handleLocalBuzz(target.dataset.pick);
+            return true;
+          } else if (target.matches('button[data-rm-player]')) {
+            kickPlayer(target.dataset.rmPlayer);
+            return true;
+          } else if (target.matches('button[data-recent-name]')) {
+            const input = $('playerNameInput');
+            if (input) { input.value = target.dataset.recentName || ''; input.focus(); }
+            return true;
+          }
+          return false;
+        };
+
+        document.addEventListener('pointerdown', (e) => {
+          const target = e.target.closest('button');
+          if (!target || target.disabled || target.id === 'bigBuzzerBtn') return;
+          if (e.pointerType === 'touch') {
+            if (handleButtonAction(target)) {
+              lastDocTouchAction = performance.now();
+            }
+          }
+        }, { passive: true });
+
         document.addEventListener('click', (e) => {
           const target = e.target.closest('button');
           if (!target) return;
+          if (performance.now() - lastDocTouchAction < 350 && target.matches('button[data-cat],button[data-kick-tv],button[data-score-delta],button[data-sim-buzz],button[data-pick],button[data-rm-player],button[data-recent-name]')) return;
 
           if (target.matches('button[data-cat][data-q]')) {
             openQuestion(Number(target.dataset.cat), Number(target.dataset.q));
@@ -2412,17 +2462,21 @@
         on('cancelLiveNameBtn', 'click', () => $('liveRenameBox').classList.add('hidden'));
         const buzzEl = $('bigBuzzerBtn');
         if (buzzEl) {
-          let pointerFired = false;
-          buzzEl.addEventListener('pointerdown', (e) => {
+          let lastBuzzAt = 0;
+          const fireInstantBuzz = (e) => {
             if (buzzEl.disabled || !state.myPlayerId) return;
-            e.preventDefault();
-            pointerFired = true;
+            const now = performance.now();
+            if (now - lastBuzzAt < 120) return;
+            lastBuzzAt = now;
+            if (e && e.cancelable) e.preventDefault();
             pressBuzzer(state.myPlayerId);
-            setTimeout(() => { pointerFired = false; }, 250);
-          }, { passive: false });
+          };
+          buzzEl.addEventListener('touchstart', fireInstantBuzz, { passive: false });
+          buzzEl.addEventListener('pointerdown', fireInstantBuzz, { passive: false });
+          buzzEl.addEventListener('mousedown', fireInstantBuzz);
           buzzEl.addEventListener('click', (e) => {
-            if (pointerFired) { e.preventDefault(); return; }
-            if (!buzzEl.disabled && state.myPlayerId) pressBuzzer(state.myPlayerId);
+            if (performance.now() - lastBuzzAt < 160) { e.preventDefault(); return; }
+            fireInstantBuzz(e);
           });
         }
         on('remoteMicBtn', 'click', () => startSpeechRecognition('remoteAnswerInput'));

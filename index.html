@@ -1368,8 +1368,21 @@
           if (typeof data.updatedAt === 'number') state.lastAppliedUpdatedAt = data.updatedAt;
           if (Array.isArray(data.usedQuestions)) state.usedQuestions = data.usedQuestions;
           if (data.status) state.status = data.status;
-          if (Object.prototype.hasOwnProperty.call(data, 'currentQuestion')) state.currentQuestion = data.currentQuestion || null;
-          if (Object.prototype.hasOwnProperty.call(data, 'activeResponderId')) state.activeResponderId = data.activeResponderId || null;
+          if (Object.prototype.hasOwnProperty.call(data, 'currentQuestion')) {
+            const prevQ = state.currentQuestion ? (state.currentQuestion.catIdx + '-' + state.currentQuestion.qIdx) : '';
+            const nextQ = data.currentQuestion ? (data.currentQuestion.catIdx + '-' + data.currentQuestion.qIdx) : '';
+            state.currentQuestion = data.currentQuestion || null;
+            if (prevQ !== nextQ) {
+              buzzLock = false;
+              state.lastRemoteAnswerTs = 0;
+              if ($('remoteAnswerInput')) $('remoteAnswerInput').value = '';
+            }
+          }
+          if (state.status === 'waiting_buzz' || state.status === 'idle') {
+            state.activeResponderId = null;
+          } else if (Object.prototype.hasOwnProperty.call(data, 'activeResponderId')) {
+            state.activeResponderId = data.activeResponderId || null;
+          }
           if (Object.prototype.hasOwnProperty.call(data, 'lastResult')) state.lastResult = data.lastResult || null;
           if (data.lastJoke) state.lastJoke = data.lastJoke;
         }
@@ -1494,7 +1507,7 @@
         if (fbBridge && typeof fbBridge.buzz === 'function') {
           try {
             const res = await fbBridge.buzz(state.roomCode, playerId);
-            if (res && res.winnerId && res.winnerId !== playerId) {
+            if (res && res.committed && res.winnerId && res.winnerId !== playerId) {
               state.activeResponderId = res.winnerId;
               state.status = 'answering';
               updatePlayerUI();
@@ -1801,7 +1814,7 @@
           activeResponderId: null,
           lastResult: null,
           remoteAnswer: null
-        });
+        }, true);
         speakText(pack.category + ', за ' + qData.points + '. ' + qData.q);
       }
 
@@ -1968,7 +1981,7 @@
         state.activeResponderId = null;
         state.lastResult = null;
         stopAllSpeech();
-        writeRoomToCloud({ status: 'idle', currentQuestion: null, activeResponderId: null, lastResult: null, remoteAnswer: null });
+        writeRoomToCloud({ status: 'idle', currentQuestion: null, activeResponderId: null, lastResult: null, remoteAnswer: null }, true);
       }
 
       function finishQuestion() {
@@ -2147,6 +2160,7 @@
         }
 
         if (state.status === 'waiting_buzz') {
+          buzzLock = false;
           btn.disabled = false;
           banner.textContent = '🔥 ВОПРОС ОТКРЫТ! ЖМИ!';
           banner.className = 'py-2.5 px-4 rounded-xl bg-[#ff3b5c] text-white text-sm font-black animate-pulse';
@@ -2662,7 +2676,7 @@
               const metaRef = getMetaRef(code);
               return dbMod.runTransaction(metaRef, (curr) => {
                 const base = curr || {};
-                if (base.activeResponderId) return base;
+                if (base.activeResponderId && base.status === 'answering') return base;
                 return Object.assign({}, base, {
                   status: 'answering',
                   activeResponderId: playerId,
@@ -2670,7 +2684,11 @@
                 });
               }).then((res) => {
                 const finalVal = res?.snapshot?.val() || {};
-                return { committed: Boolean(res?.committed), winnerId: finalVal.activeResponderId || playerId };
+                return {
+                  committed: Boolean(res?.committed),
+                  winnerId: finalVal.activeResponderId || playerId,
+                  status: finalVal.status || 'answering'
+                };
               });
             }
           };

@@ -1,0 +1,2452 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>БРЯК — Викторина с ИИ-ведущим Валерой</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Rubik:wght@700;800;900&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-deep: #0c1133;
+      --bg-navy: #141b4d;
+      --accent-yellow: #ffd43b;
+      --accent-red: #ff3b5c;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at 20% 10%, #1f2b75 0%, #141b4d 45%, #0b1030 100%);
+      color: #ffffff;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-display {
+      font-family: 'Rubik', 'Inter', sans-serif;
+    }
+
+    .garland {
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-start;
+      height: 28px;
+      padding: 0 8px;
+      overflow: hidden;
+      border-top: 3px solid #2b3578;
+    }
+    .bulb {
+      width: 10px;
+      height: 15px;
+      border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+      margin-top: 2px;
+      animation: twinkle 1.8s infinite alternate ease-in-out;
+      position: relative;
+      flex-shrink: 0;
+    }
+    .bulb::before {
+      content: '';
+      position: absolute;
+      top: -4px;
+      left: 3px;
+      width: 4px;
+      height: 5px;
+      background: #1a214f;
+      border-radius: 1px;
+    }
+    .bulb:nth-child(4n+1) { background: #ffd43b; box-shadow: 0 0 12px #ffd43b; animation-delay: 0s; }
+    .bulb:nth-child(4n+2) { background: #ff3b5c; box-shadow: 0 0 12px #ff3b5c; animation-delay: 0.45s; }
+    .bulb:nth-child(4n+3) { background: #38d9a9; box-shadow: 0 0 12px #38d9a9; animation-delay: 0.9s; }
+    .bulb:nth-child(4n+4) { background: #4dabf7; box-shadow: 0 0 12px #4dabf7; animation-delay: 1.35s; }
+
+    @keyframes twinkle {
+      0% { opacity: 0.55; transform: scale(0.92); }
+      100% { opacity: 1; transform: scale(1.08); }
+    }
+
+    @keyframes valera-bounce {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-5px) scale(1.03); }
+    }
+    @keyframes valera-talk {
+      0%, 100% { transform: scale(1) rotate(0deg); }
+      25% { transform: scale(1.06) rotate(-3deg); }
+      75% { transform: scale(1.06) rotate(3deg); }
+    }
+    .valera-idle { animation: valera-bounce 3s infinite ease-in-out; }
+    .valera-speaking { animation: valera-talk 0.45s infinite ease-in-out; }
+
+    .wave-bar {
+      width: 5px;
+      border-radius: 9999px;
+      background: #ff5c7c;
+      height: 8px;
+      transition: height 0.15s ease;
+    }
+    .speaking .wave-bar {
+      animation: wave 0.7s infinite ease-in-out alternate;
+    }
+    .speaking .wave-bar:nth-child(1) { animation-delay: 0.0s; }
+    .speaking .wave-bar:nth-child(2) { animation-delay: 0.15s; }
+    .speaking .wave-bar:nth-child(3) { animation-delay: 0.3s; }
+    .speaking .wave-bar:nth-child(4) { animation-delay: 0.45s; }
+    .speaking .wave-bar:nth-child(5) { animation-delay: 0.2s; }
+    @keyframes wave {
+      0% { height: 6px; }
+      100% { height: 28px; }
+    }
+
+    .buzzer-btn {
+      background: linear-gradient(180deg, #ff5d78 0%, #e02448 100%);
+      box-shadow: 0 12px 0 #8f112a, 0 20px 36px rgba(255, 59, 92, 0.45);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
+    }
+    .buzzer-btn:hover:not(:disabled) { filter: brightness(1.08); }
+    .buzzer-btn:active:not(:disabled) {
+      transform: translateY(8px);
+      box-shadow: 0 4px 0 #8f112a, 0 8px 18px rgba(255, 59, 92, 0.35);
+    }
+    .buzzer-btn:disabled {
+      background: linear-gradient(180deg, #6b5862 0%, #493b42 100%);
+      box-shadow: 0 6px 0 #2d2328;
+      opacity: 0.72;
+      cursor: not-allowed;
+    }
+
+    .board-cell {
+      background: rgba(17, 25, 76, 0.88);
+      border: 2px solid rgba(255, 255, 255, 0.08);
+      transition: all 0.15s ease;
+    }
+    .board-cell:hover:not(:disabled) {
+      background: #27358f;
+      border-color: #ffd43b;
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 8px 20px rgba(255, 212, 59, 0.25);
+    }
+    .board-cell:disabled {
+      background: rgba(10, 14, 42, 0.45);
+      color: rgba(255, 255, 255, 0.18);
+      border-color: transparent;
+      cursor: default;
+    }
+
+    .glass-card {
+      background: rgba(15, 21, 62, 0.84);
+      border: 2px solid rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(12px);
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0f153e; }
+    ::-webkit-scrollbar-thumb { background: #2c3a8a; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #ffd43b; }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+  <!-- Баннер последней ошибки (появляется только при исключении) -->
+  <div id="errorBanner" class="hidden w-full bg-rose-700/95 text-white px-4 py-2 text-xs sm:text-sm font-bold flex items-center justify-between gap-3 z-50">
+    <span id="errorBannerText" class="truncate">Ошибка приложения</span>
+    <button id="dismissErrorBtn" type="button" class="px-2.5 py-0.5 rounded bg-black/30 hover:bg-black/50 text-xs shrink-0">Скрыть</button>
+  </div>
+
+  <!-- Гирлянда -->
+  <div id="garland" class="garland w-full select-none pointer-events-none"></div>
+
+  <!-- Шапка -->
+  <header class="w-full max-w-7xl mx-auto px-4 sm:px-6 pt-2 pb-4 flex flex-wrap items-center justify-between gap-3">
+    <button id="logoBtn" type="button" class="flex items-center gap-3 group focus:outline-none">
+      <div class="w-11 h-11 sm:w-12 sm:h-12 valera-idle">
+        <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-lg">
+          <ellipse cx="50" cy="80" rx="40" ry="14" fill="#d99f26" />
+          <ellipse cx="50" cy="76" rx="38" ry="12" fill="#ffd43b" />
+          <path d="M18 72 C18 28, 30 16, 50 16 C70 16, 82 28, 82 72 Z" fill="#ff3b5c" />
+          <path d="M28 66 C28 36, 36 24, 48 22 C39 28, 34 40, 34 66 Z" fill="#ff6b85" opacity="0.55" />
+          <circle cx="38" cy="44" r="9.5" fill="#fff" />
+          <circle cx="62" cy="42" r="11" fill="#fff" />
+          <circle cx="40" cy="44" r="4.5" fill="#141b4d" />
+          <circle cx="60" cy="42" r="5" fill="#141b4d" />
+          <circle cx="41.5" cy="42.5" r="1.8" fill="#fff" />
+          <circle cx="61.5" cy="40.5" r="2" fill="#fff" />
+          <path d="M32 58 Q50 75 68 58 Z" fill="#6d1227" />
+          <path d="M37 64 Q50 72 63 64 Q50 61 37 64 Z" fill="#ff8fa3" />
+        </svg>
+      </div>
+      <div class="text-left">
+        <div class="font-display text-2xl sm:text-3xl font-black tracking-tight text-yellow-300 leading-none group-hover:text-yellow-200 transition">
+          БРЯК
+        </div>
+        <div class="text-[11px] sm:text-xs text-indigo-200 font-semibold">
+          Викторина для компании • Ведущий Валера
+        </div>
+      </div>
+    </button>
+
+    <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+      <div id="syncBadge" class="px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 bg-indigo-900/80 border border-white/15 text-indigo-100">
+        <span id="syncDot" class="w-2 h-2 rounded-full bg-yellow-300 animate-pulse"></span>
+        <span id="syncText">Локально</span>
+      </div>
+
+      <button id="apiStatusBadge" type="button" class="px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 border transition bg-indigo-900/70 border-indigo-400/40 hover:border-yellow-300 text-indigo-100">
+        <span id="apiStatusDot" class="w-2 h-2 rounded-full bg-yellow-300 animate-pulse"></span>
+        <span id="apiStatusText">Демо ИИ</span>
+      </button>
+
+      <button id="muteBtn" type="button" title="Озвучка и звуки" class="p-2 rounded-full bg-indigo-900/70 border border-white/15 hover:border-yellow-300 text-white transition">
+        <span id="muteIcon">🔊</span>
+      </button>
+
+      <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-indigo-900/70 border border-white/15 text-xs font-bold text-indigo-100">
+        <button id="musicToggleBtn" type="button" title="Вкл/выкл новогоднюю музыку" class="hover:text-yellow-300 transition">🎄</button>
+        <input id="musicVolumeSlider" type="range" min="0" max="100" value="35" title="Громкость новогодней музыки" class="w-16 accent-yellow-400 cursor-pointer" />
+      </div>
+
+      <button id="openSettingsBtn" type="button" class="px-3.5 py-2 rounded-full bg-yellow-400 hover:bg-yellow-300 text-[#141b4d] font-bold text-xs sm:text-sm shadow-lg transition">
+        ⚙️ Настройки ИИ
+      </button>
+    </div>
+  </header>
+
+  <main class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 pb-10">
+
+    <!-- ЛОББИ -->
+    <section id="screen-lobby" class="py-6 sm:py-10">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <div class="lg:col-span-6 space-y-6">
+          <div class="inline-flex items-center gap-2.5 bg-yellow-400 text-[#141b4d] px-4 py-2 rounded-2xl shadow-xl font-extrabold text-sm">
+            <span>🎄</span>
+            <span>Новогодний выпуск • До 5 игроков в комнате</span>
+          </div>
+
+          <h1 class="font-display text-4xl sm:text-5xl lg:text-6xl font-black leading-[1.06] tracking-tight">
+            Устрой гостям<br />
+            викторину, а вести<br />
+            её будет <span class="text-yellow-300">Валера</span>
+          </h1>
+
+          <p class="text-indigo-200 text-base sm:text-lg max-w-xl leading-relaxed">
+            Открывай <strong class="text-white">Экран ТВ</strong> на ноутбуке или телевизоре, а с телефонов заходите в <strong class="text-white">Пульт игрока</strong>. Как только вопрос открывается на ТВ — он <strong class="text-yellow-300">сразу появляется на телефонах</strong> вместе с красной кнопкой «ЖМИ!».
+          </p>
+
+          <div class="flex flex-wrap gap-3 sm:gap-4 pt-1">
+            <button id="goTvBtn" type="button" class="px-7 py-4 rounded-2xl bg-yellow-400 hover:bg-yellow-300 text-[#141b4d] font-display font-extrabold text-lg shadow-[0_6px_0_#c29200] active:translate-y-1 active:shadow-[0_2px_0_#c29200] transition">
+              📺 Экран ТВ (Ведущий)
+            </button>
+            <button id="goPlayerBtn" type="button" class="px-7 py-4 rounded-2xl bg-[#ff3b5c] hover:bg-[#ff5270] text-white font-display font-extrabold text-lg shadow-[0_6px_0_#a11630] active:translate-y-1 active:shadow-[0_2px_0_#a11630] transition">
+              📱 Пульт игрока
+            </button>
+          </div>
+
+          <div class="flex items-center gap-4 p-4 rounded-2xl bg-gradient-to-r from-[#5b3df5] to-[#4327c9] shadow-xl max-w-md border border-white/15">
+            <div class="w-14 h-14 shrink-0 valera-idle">
+              <svg viewBox="0 0 100 100" class="w-full h-full">
+                <ellipse cx="50" cy="80" rx="40" ry="14" fill="#d99f26" />
+                <ellipse cx="50" cy="76" rx="38" ry="12" fill="#ffd43b" />
+                <path d="M18 72 C18 28, 30 16, 50 16 C70 16, 82 28, 82 72 Z" fill="#ff3b5c" />
+                <circle cx="38" cy="44" r="9.5" fill="#fff" />
+                <circle cx="62" cy="42" r="11" fill="#fff" />
+                <circle cx="40" cy="44" r="4.5" fill="#141b4d" />
+                <circle cx="60" cy="42" r="5" fill="#141b4d" />
+                <path d="M32 58 Q50 75 68 58 Z" fill="#6d1227" />
+              </svg>
+            </div>
+            <div>
+              <div class="font-display font-bold text-lg text-white">ИИ-ведущий Валера</div>
+              <div class="text-xs sm:text-sm text-indigo-100">
+                Читает вопросы вслух, шутит и проверяет ответы через демо-режим или <strong>DeepSeek API</strong>.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-6">
+          <div class="glass-card rounded-3xl p-5 sm:p-6 shadow-2xl border-4 border-[#090d29]">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-yellow-300 font-bold text-sm">Комната готова к игре</span>
+              <span class="text-xs px-2.5 py-1 rounded-full bg-indigo-900 text-indigo-200 font-semibold">Код: <span id="lobbyRoomCode" class="text-yellow-300 font-mono">NEWY</span></span>
+            </div>
+            <div class="rounded-2xl bg-[#0e1440] border border-white/10 p-5 sm:p-6 mb-4">
+              <div class="flex justify-between items-center text-sm mb-3">
+                <span class="text-indigo-300 font-semibold">Детские загадки</span>
+                <span class="text-yellow-300 font-display font-black text-xl">300</span>
+              </div>
+              <p class="font-display text-xl sm:text-2xl font-bold text-center py-5 leading-snug">
+                Музыкант, певец, рассказчик —<br />а всего труба да ящик
+              </p>
+              <div class="flex items-center gap-3 pt-2">
+                <div class="flex items-center gap-1 h-7 speaking">
+                  <span class="wave-bar"></span>
+                  <span class="wave-bar"></span>
+                  <span class="wave-bar"></span>
+                  <span class="wave-bar"></span>
+                  <span class="wave-bar"></span>
+                </div>
+                <span class="text-xs text-indigo-300 ml-auto">Тон шуток: <strong id="lobbyToneLabel" class="text-white">Без мата</strong></span>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+              <div class="bg-[#0b1033] rounded-2xl p-3 text-center border border-white/10">
+                <div class="text-xs font-bold mb-1.5 text-pink-300">Игрок 1</div>
+                <div class="py-2 rounded-xl bg-[#4d3942] text-white/70 font-display font-black text-sm">Жми!</div>
+              </div>
+              <div class="bg-[#0b1033] rounded-2xl p-3 text-center border border-white/10">
+                <div class="text-xs font-bold mb-1.5 text-sky-300">Игрок 2</div>
+                <div class="py-2 rounded-xl bg-[#4d3942] text-white/70 font-display font-black text-sm">Жми!</div>
+              </div>
+              <div class="bg-[#0b1033] rounded-2xl p-3 text-center border border-white/10">
+                <div class="text-xs font-bold mb-1.5 text-emerald-300">Игрок 3</div>
+                <div class="py-2 rounded-xl bg-[#4d3942] text-white/70 font-display font-black text-sm">Жми!</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ЭКРАН ТВ -->
+    <section id="screen-tv" class="hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 glass-card rounded-2xl p-4">
+        <div class="flex flex-wrap items-center gap-4">
+          <div>
+            <div class="text-[11px] uppercase tracking-wider text-indigo-300 font-bold">Код комнаты</div>
+            <div class="flex items-center gap-2">
+              <span id="tvRoomCode" class="font-display text-2xl font-black text-yellow-300 tracking-widest">NEWY</span>
+              <button id="changeRoomBtn" type="button" title="Сгенерировать новый код" class="px-2 py-1 rounded-lg bg-indigo-900 hover:bg-indigo-700 text-xs font-bold transition">🎲</button>
+              <button id="openQrBtn" type="button" class="px-2.5 py-1 rounded-lg bg-indigo-800 hover:bg-indigo-700 text-xs font-bold transition">QR-код</button>
+            </div>
+          </div>
+          <div class="h-8 w-px bg-white/10 hidden sm:block"></div>
+          <div>
+            <div class="text-[11px] uppercase tracking-wider text-indigo-300 font-bold">Осталось вопросов</div>
+            <div id="questionsLeft" class="font-display text-xl font-black text-white">30 / 30</div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="openPlayersBtn" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-800 hover:bg-indigo-700 text-xs sm:text-sm font-bold transition">
+            👥 Игроки (<span id="playersCountBtn">0</span>/5)
+          </button>
+          <button id="clearAllPlayersBtn" type="button" class="px-3.5 py-2 rounded-xl bg-rose-700/85 hover:bg-rose-600 text-xs sm:text-sm font-bold transition">
+            🗑 Очистить всех
+          </button>
+          <button id="showFinaleBtn" type="button" class="px-3.5 py-2 rounded-xl bg-purple-700 hover:bg-purple-600 text-xs sm:text-sm font-bold transition">
+            🏆 Итоги
+          </button>
+          <button id="resetGameBtn" type="button" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs sm:text-sm font-bold transition">
+            🔄 Новая игра
+          </button>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-3xl p-3 sm:p-5 overflow-x-auto">
+        <div id="gameBoard" class="min-w-[680px] space-y-2.5"></div>
+      </div>
+
+      <div class="space-y-2">
+        <div class="flex items-center justify-between px-1">
+          <span class="text-xs font-bold uppercase tracking-wider text-indigo-300">
+            Счёт игроков (<span id="scoreboardCapacity">0/5</span> • клавиши 1–5 — «Жми!»)
+          </span>
+          <button id="tvToPlayerBtn" type="button" class="text-xs text-yellow-300 hover:underline font-bold">Открыть пульт игрока →</button>
+        </div>
+        <div id="scoreboard" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- ПУЛЬТ ИГРОКА -->
+    <section id="screen-player" class="hidden max-w-md mx-auto py-4">
+      <div class="glass-card rounded-3xl p-5 sm:p-6 shadow-2xl border-2 border-indigo-400/20 space-y-4">
+        <div id="player-join-panel" class="space-y-4 text-center">
+          <div class="w-16 h-16 mx-auto valera-idle">
+            <svg viewBox="0 0 100 100" class="w-full h-full">
+              <ellipse cx="50" cy="80" rx="40" ry="14" fill="#d99f26" />
+              <ellipse cx="50" cy="76" rx="38" ry="12" fill="#ffd43b" />
+              <path d="M18 72 C18 28, 30 16, 50 16 C70 16, 82 28, 82 72 Z" fill="#ff3b5c" />
+              <circle cx="38" cy="44" r="9.5" fill="#fff" />
+              <circle cx="62" cy="42" r="11" fill="#fff" />
+              <circle cx="40" cy="44" r="4.5" fill="#141b4d" />
+              <circle cx="60" cy="42" r="5" fill="#141b4d" />
+              <path d="M32 58 Q50 75 68 58 Z" fill="#6d1227" />
+            </svg>
+          </div>
+          <h2 class="font-display text-2xl font-black">Вход в комнату</h2>
+
+          <div id="playerNoticeBanner" class="hidden rounded-2xl px-4 py-3 text-sm font-bold border"></div>
+
+          <div class="space-y-2">
+            <label class="block text-[11px] uppercase tracking-wider text-indigo-300 font-bold">Код комнаты (4–8 символов)</label>
+            <input id="playerRoomInput" type="text" maxlength="8" value="NEWY" placeholder="Код комнаты" class="w-full px-4 py-2.5 rounded-xl bg-[#0b1033] border border-indigo-400/40 focus:border-yellow-300 outline-none text-center font-mono font-bold uppercase text-yellow-300 tracking-widest" />
+          </div>
+
+          <div class="space-y-2.5 text-left">
+            <label class="block text-[11px] uppercase tracking-wider text-indigo-300 font-bold text-center">Твоё имя</label>
+            <input id="playerNameInput" type="text" maxlength="18" placeholder="Например: Артём, Катя, Макс..." class="w-full px-4 py-3 rounded-xl bg-[#0b1033] border border-indigo-400/40 focus:border-yellow-300 outline-none text-center font-bold text-white" />
+
+            <div id="recentNamesWrap" class="hidden space-y-1.5 pt-1">
+              <div class="text-[11px] text-indigo-300 font-semibold text-center">Недавние имена:</div>
+              <div id="recentNamesList" class="flex flex-wrap justify-center gap-1.5"></div>
+            </div>
+
+            <button id="customJoinBtn" type="button" class="w-full py-3.5 rounded-2xl bg-yellow-400 hover:bg-yellow-300 text-[#141b4d] font-display font-black text-base shadow-[0_4px_0_#c29200] transition">
+              Войти в игру
+            </button>
+          </div>
+        </div>
+
+        <div id="player-active-panel" class="hidden space-y-4 text-center">
+          <div class="flex items-center justify-between gap-2 bg-[#0b1033] rounded-2xl px-4 py-3 border border-white/10">
+            <div class="text-left min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <div id="buzzerPlayerNameDisplay" class="font-display font-bold text-lg leading-tight truncate">Игрок</div>
+                <button id="editMyNameBtn" type="button" title="Изменить имя на лету" class="px-2 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-bold text-yellow-300 shrink-0 transition">✏️ Имя</button>
+              </div>
+              <div class="text-[11px] text-indigo-300">Комната: <span id="activeRoomLabel" class="text-yellow-300 font-mono">NEWY</span></div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-[10px] uppercase text-indigo-300 font-bold">Счёт</div>
+              <div id="buzzerPlayerScoreDisplay" class="font-display font-black text-2xl text-yellow-300 leading-tight">0</div>
+            </div>
+          </div>
+
+          <div id="liveRenameBox" class="hidden flex gap-2">
+            <input id="liveRenameInput" type="text" maxlength="18" placeholder="Новое имя..." class="flex-1 px-3 py-2 rounded-xl bg-[#0b1033] border border-yellow-300/70 outline-none text-white text-sm font-bold" />
+            <button id="saveLiveNameBtn" type="button" class="px-4 py-2 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-[#141b4d] font-bold text-sm transition">ОК</button>
+            <button id="cancelLiveNameBtn" type="button" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition">✕</button>
+          </div>
+
+          <div id="playerQuestionCard" class="hidden bg-[#0e1440] border border-indigo-400/40 rounded-2xl p-4 text-left space-y-1.5">
+            <div class="flex items-center justify-between text-xs font-bold">
+              <span id="playerQCategory" class="text-indigo-200">Категория</span>
+              <span id="playerQPoints" class="text-yellow-300 font-display text-base font-black">300</span>
+            </div>
+            <p id="playerQText" class="font-display text-base font-bold text-white leading-snug"></p>
+          </div>
+
+          <div id="buzzerStatusBanner" class="py-2.5 px-4 rounded-xl bg-indigo-900/70 text-indigo-200 text-sm font-bold">
+            Ждём вопрос на экране ТВ...
+          </div>
+
+          <button id="bigBuzzerBtn" type="button" disabled class="buzzer-btn w-full aspect-square max-h-60 rounded-full font-display font-black text-4xl sm:text-5xl text-white uppercase tracking-wider select-none flex items-center justify-center mx-auto">
+            ЖМИ!
+          </button>
+
+          <div id="remoteAnswerBox" class="hidden space-y-3 text-left pt-1">
+            <div class="text-sm font-bold text-yellow-300 text-center">🎉 Ты первый! Отвечай:</div>
+            <div class="flex gap-2">
+              <input id="remoteAnswerInput" type="text" placeholder="Напиши ответ..." class="flex-1 px-4 py-3 rounded-xl bg-[#0b1033] border-2 border-indigo-400 focus:border-yellow-300 outline-none text-white font-semibold" />
+              <button id="remoteMicBtn" type="button" title="Ответить голосом" class="px-4 py-3 rounded-xl bg-[#5b3df5] hover:bg-[#6d52ff] text-white font-bold text-lg transition">
+                🎤
+              </button>
+            </div>
+            <button id="submitRemoteAnswerBtn" type="button" class="w-full py-3 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-[#0c1133] font-display font-black text-base transition">
+              Отправить ответ
+            </button>
+          </div>
+
+          <div id="playerResultCard" class="hidden bg-white text-[#141b4d] rounded-2xl p-4 text-left space-y-1.5 shadow-xl">
+            <div id="playerResultBadge" class="text-xs font-black uppercase"></div>
+            <p id="playerResultJoke" class="font-display font-bold text-sm leading-snug"></p>
+          </div>
+
+          <button id="leavePlayerBtn" type="button" class="text-xs text-indigo-300 hover:text-white underline pt-1">Сменить игрока</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ФИНАЛ -->
+    <section id="screen-finale" class="hidden py-6 max-w-4xl mx-auto text-center space-y-8">
+      <div class="space-y-2">
+        <div class="text-yellow-300 font-bold uppercase tracking-widest text-sm">Финал вечера</div>
+        <h2 class="font-display text-4xl sm:text-5xl font-black">Пьедестал почёта 🏆</h2>
+      </div>
+      <div id="podiumContainer" class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end"></div>
+      <div class="glass-card rounded-3xl p-6 max-w-xl mx-auto border-2 border-yellow-400/50 space-y-2">
+        <div class="text-xs uppercase tracking-wider text-yellow-300 font-bold">Шутка вечера от Валеры</div>
+        <p id="bestJokeText" class="font-display text-xl font-bold text-white"></p>
+      </div>
+      <div class="flex flex-wrap justify-center gap-4">
+        <button id="finaleBackBtn" type="button" class="px-6 py-3.5 rounded-2xl bg-indigo-800 hover:bg-indigo-700 font-bold transition">← К табло</button>
+        <button id="finaleResetBtn" type="button" class="px-6 py-3.5 rounded-2xl bg-yellow-400 hover:bg-yellow-300 text-[#141b4d] font-display font-extrabold transition">🔄 Сыграть ещё раз</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- МОДАЛКА: ВОПРОС -->
+  <div id="questionModal" class="hidden fixed inset-0 z-50 bg-[#070a24]/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-6">
+    <div class="w-full max-w-3xl bg-[#141b4d] border-4 border-[#27358f] rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[95vh]">
+      <div class="flex items-center justify-between px-5 py-3.5 bg-[#0e1440] border-b border-white/10">
+        <div class="flex items-center gap-3">
+          <span id="qCategory" class="px-3 py-1 rounded-full bg-indigo-800 text-indigo-100 text-xs sm:text-sm font-bold">Категория</span>
+          <span id="qPoints" class="font-display font-black text-2xl text-yellow-300">300</span>
+        </div>
+        <button id="closeQuestionBtn" type="button" class="text-indigo-300 hover:text-white font-bold text-sm px-3 py-1 rounded-lg hover:bg-white/10 transition">✕ Закрыть</button>
+      </div>
+
+      <div class="p-5 sm:p-8 overflow-y-auto space-y-6">
+        <p id="qText" class="font-display text-2xl sm:text-3xl font-bold text-center leading-snug"></p>
+
+        <div class="flex items-center justify-center gap-4">
+          <div id="valeraModalMascot" class="w-14 h-14 shrink-0 valera-idle">
+            <svg viewBox="0 0 100 100" class="w-full h-full">
+              <ellipse cx="50" cy="80" rx="40" ry="14" fill="#d99f26" />
+              <ellipse cx="50" cy="76" rx="38" ry="12" fill="#ffd43b" />
+              <path d="M18 72 C18 28, 30 16, 50 16 C70 16, 82 28, 82 72 Z" fill="#ff3b5c" />
+              <circle cx="38" cy="44" r="9.5" fill="#fff" />
+              <circle cx="62" cy="42" r="11" fill="#fff" />
+              <circle cx="40" cy="44" r="4.5" fill="#141b4d" />
+              <circle cx="60" cy="42" r="5" fill="#141b4d" />
+              <path d="M32 58 Q50 75 68 58 Z" fill="#6d1227" />
+            </svg>
+          </div>
+          <div id="modalWaveform" class="flex items-center gap-1.5 h-8">
+            <span class="wave-bar"></span>
+            <span class="wave-bar"></span>
+            <span class="wave-bar"></span>
+            <span class="wave-bar"></span>
+            <span class="wave-bar"></span>
+          </div>
+          <button id="repeatQuestionBtn" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-800 hover:bg-indigo-700 text-xs font-bold transition">
+            🔊 Повторить
+          </button>
+        </div>
+
+        <div id="qBuzzerPhase" class="space-y-3">
+          <div class="text-center text-sm font-bold text-yellow-300 uppercase tracking-wider">
+            Жми «ЖМИ!» на телефоне или выбери игрока (1–5)
+          </div>
+          <div id="qBuzzerButtons" class="flex flex-wrap justify-center gap-3"></div>
+        </div>
+
+        <div id="qAnswerPhase" class="hidden space-y-4 bg-[#0e1440] p-4 sm:p-5 rounded-2xl border border-yellow-400/40">
+          <div class="text-center font-display font-bold text-lg">
+            Отвечает: <span id="activeResponderName" class="text-yellow-300">Игрок</span>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <input id="answerInput" type="text" placeholder="Ответ своими словами..." class="flex-1 px-4 py-3.5 rounded-xl bg-[#141b4d] border-2 border-indigo-400 focus:border-yellow-300 outline-none text-white font-semibold text-base" />
+            <div class="flex gap-2">
+              <button id="tvMicBtn" type="button" title="Ответить голосом" class="px-4 py-3.5 rounded-xl bg-[#5b3df5] hover:bg-[#6d52ff] text-white font-bold transition">
+                🎤
+              </button>
+              <button id="checkAnswerBtn" type="button" class="flex-1 sm:flex-none px-6 py-3.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-[#141b4d] font-display font-black transition">
+                Проверить
+              </button>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+            <button id="manualCorrectBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-[#0c1133] font-bold text-xs transition">+ Очки вручную</button>
+            <button id="manualWrongBtn" type="button" class="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-bold text-xs transition">− Очки вручную</button>
+            <button id="resetBuzzerBtn" type="button" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs text-indigo-200 font-bold transition">Выбрать другого</button>
+          </div>
+        </div>
+
+        <div id="qLoadingPhase" class="hidden text-center py-4 space-y-2">
+          <div class="inline-block w-8 h-8 border-4 border-yellow-300 border-t-transparent rounded-full animate-spin"></div>
+          <div class="text-sm font-bold text-yellow-300">Валера думает и придумывает шутку...</div>
+        </div>
+
+        <div id="qResultPhase" class="hidden space-y-4">
+          <div id="resultBadge" class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full font-display font-black text-base mx-auto block w-fit"></div>
+          <div class="bg-white text-[#141b4d] rounded-2xl p-5 shadow-xl">
+            <p id="valeraJokeText" class="font-display font-bold text-lg sm:text-xl leading-snug"></p>
+            <div class="mt-3 pt-3 border-t border-slate-200 text-sm text-slate-600 flex flex-wrap justify-between gap-2">
+              <span>Правильный ответ: <strong id="correctAnswerReveal" class="text-[#141b4d]"></strong></span>
+              <span id="scoreDeltaLabel" class="font-black"></span>
+            </div>
+          </div>
+          <div class="flex flex-wrap justify-center gap-3">
+            <button id="tryAnotherBtn" type="button" class="hidden px-5 py-3 rounded-xl bg-indigo-700 hover:bg-indigo-600 font-bold transition">Дать шанс другому</button>
+            <button id="finishQuestionBtn" type="button" class="px-7 py-3 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-[#141b4d] font-display font-black text-base transition">К табло →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА: НАСТРОЙКИ DEEPSEEK И ГОЛОСА -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-[#070a24]/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-lg bg-[#141b4d] border-2 border-indigo-400/30 rounded-3xl p-6 shadow-2xl space-y-5 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="font-display text-2xl font-black text-yellow-300">⚙️ Настройки ИИ и голоса</h3>
+        <button id="closeSettingsBtn" type="button" class="text-indigo-300 hover:text-white text-xl font-bold">✕</button>
+      </div>
+
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-indigo-200 mb-1.5">DeepSeek API Key</label>
+          <input id="apiKeyInput" type="password" placeholder="sk-..." class="w-full px-4 py-3 rounded-xl bg-[#0b1033] border border-indigo-400/40 focus:border-yellow-300 outline-none text-white font-mono text-sm" />
+          <p class="text-[11px] text-indigo-300 mt-1">Пока ключа нет — работает умный локальный демо-режим Валеры.</p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-indigo-200 mb-2">Тон шуток Валеры</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-tone="Без мата" class="tone-btn py-2.5 rounded-xl font-bold text-sm border transition">Без мата</button>
+            <button type="button" data-tone="С матом" class="tone-btn py-2.5 rounded-xl font-bold text-sm border transition">С матом</button>
+            <button type="button" data-tone="Без шуток" class="tone-btn py-2.5 rounded-xl font-bold text-sm border transition">Без шуток</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-white/10">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-indigo-200 mb-1.5">Голос Валеры (ru-RU)</label>
+            <select id="voiceSelect" class="w-full px-3 py-2.5 rounded-xl bg-[#0b1033] border border-indigo-400/40 focus:border-yellow-300 outline-none text-white text-xs font-semibold">
+              <option value="">Авто (лучший русский)</option>
+            </select>
+            <button id="testVoiceBtn" type="button" class="mt-2 w-full py-2 rounded-xl bg-indigo-800 hover:bg-indigo-700 text-xs font-bold transition">
+              🎤 Тест голоса Валеры
+            </button>
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-indigo-200 mb-1.5">
+              Новогодняя музыка: <span id="musicVolumeValue" class="text-yellow-300">35%</span>
+            </label>
+            <div class="flex items-center gap-2 pt-1">
+              <button id="settingsMusicToggleBtn" type="button" class="px-3 py-2 rounded-xl bg-indigo-900 hover:bg-indigo-800 border border-white/15 text-xs font-bold transition">🎄 Вкл</button>
+              <input id="settingsMusicSlider" type="range" min="0" max="100" value="35" class="flex-1 accent-yellow-400 cursor-pointer" />
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-indigo-200 mb-1.5">Внешний TTS URL (опционально)</label>
+          <input id="ttsUrlInput" type="text" placeholder="https://example.com/tts?text={text}" class="w-full px-4 py-2.5 rounded-xl bg-[#0b1033] border border-indigo-400/40 focus:border-yellow-300 outline-none text-white font-mono text-xs" />
+          <p class="text-[11px] text-indigo-300 mt-1">Поддерживает <code class="text-yellow-300">{text}</code> или JSON с <code class="text-yellow-300">url</code>.</p>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="clearApiKeyBtn" type="button" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-bold transition">Сбросить ключ</button>
+        <button id="saveSettingsBtn" type="button" class="px-6 py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-[#141b4d] font-display font-extrabold text-sm transition">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА: ИГРОКИ -->
+  <div id="playersModal" class="hidden fixed inset-0 z-50 bg-[#070a24]/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-[#141b4d] border-2 border-indigo-400/30 rounded-3xl p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-display text-xl font-black text-yellow-300">👥 Игроки (<span id="modalPlayersCount">0</span>/5)</h3>
+        <button id="closePlayersBtn" type="button" class="text-indigo-300 hover:text-white text-xl font-bold">✕</button>
+      </div>
+      <div id="playersListModal" class="space-y-2 max-h-64 overflow-y-auto"></div>
+      <div class="flex gap-2">
+        <input id="newPlayerName" type="text" maxlength="18" placeholder="Имя нового игрока..." class="flex-1 px-4 py-2.5 rounded-xl bg-[#0b1033] border border-indigo-400/40 outline-none text-white text-sm" />
+        <button id="addPlayerBtn" type="button" class="px-4 py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-[#141b4d] font-bold text-sm transition">Добавить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА: QR-КОД -->
+  <div id="qrModal" class="hidden fixed inset-0 z-50 bg-[#070a24]/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-[#141b4d] border-2 border-indigo-400/30 rounded-3xl p-6 shadow-2xl text-center space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-display text-xl font-black text-yellow-300">Вход с телефона</h3>
+        <button id="closeQrBtn" type="button" class="text-indigo-300 hover:text-white text-xl font-bold">✕</button>
+      </div>
+      <p class="text-xs text-indigo-200">Код комнаты: <strong id="qrRoomCode" class="text-yellow-300 font-mono text-sm">NEWY</strong></p>
+      <div id="qrContainer" class="w-48 h-48 mx-auto bg-white p-3 rounded-2xl flex items-center justify-center"></div>
+      <div id="qrLinkText" class="text-[11px] font-mono text-indigo-300 break-all bg-[#0b1033] p-2.5 rounded-xl"></div>
+      <button id="copyQrLinkBtn" type="button" class="w-full py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-[#141b4d] font-bold text-sm transition">Скопировать ссылку</button>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-[#ffd43b] text-[#141b4d] font-display font-extrabold px-5 py-3 rounded-2xl shadow-2xl text-sm sm:text-base"></div>
+
+  <!-- Опциональный Firebase (мягкий динамический импорт без блокировки основного скрипта) -->
+  <script>
+    (function () {
+      const MAX_PLAYERS = 5;
+      const RECENT_NAMES_KEY = 'bryak_recent_names_v1';
+
+      const $ = (id) => document.getElementById(id);
+      const on = (id, ev, fn) => {
+        const el = $(id);
+        if (el) el.addEventListener(ev, fn);
+      };
+
+      function showError(msg) {
+        const banner = $('errorBanner');
+        const txt = $('errorBannerText');
+        if (txt) txt.textContent = 'Ошибка: ' + String(msg || 'неизвестная ошибка');
+        if (banner) banner.classList.remove('hidden');
+      }
+
+      window.addEventListener('error', (e) => {
+        showError(e?.message || e?.error?.message || 'Ошибка выполнения');
+      });
+      window.addEventListener('unhandledrejection', (e) => {
+        showError(e?.reason?.message || e?.reason || 'Ошибка асинхронного запроса');
+      });
+
+      function safeGetStorage(key, fallback) {
+        try {
+          const raw = window.localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch {
+          return fallback;
+        }
+      }
+
+      function safeSetStorage(key, value) {
+        try {
+          window.localStorage.setItem(key, JSON.stringify(value));
+        } catch {}
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = $('toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+      }
+
+      const QUESTION_PACKS = [
+        {
+          category: 'Детям',
+          icon: '🧒',
+          questions: [
+            { points: 100, q: 'Речка спятила с ума, по домам пошла сама. Что это?', a: 'Водопровод', keywords: ['водопровод', 'труб', 'кран', 'вода'] },
+            { points: 200, q: 'Что Чебурашка подарил Гене на день рождения?', a: 'Поздравление / себя как друга', keywords: ['поздравлен', 'открыт', 'песн', 'ничего', 'речь', 'сам'] },
+            { points: 300, q: 'Музыкант, певец, рассказчик — а всего труба да ящик.', a: 'Телевизор', keywords: ['телевизор', 'телик', 'радио', 'граммофон', 'магнитофон'] },
+            { points: 400, q: 'На чём летал барон Мюнхгаузен?', a: 'На пушечном ядре', keywords: ['ядр', 'пушечн', 'утк'] },
+            { points: 500, q: 'Кто поднимет и коня, и слона?', a: 'Шахматист', keywords: ['шахматист', 'игрок', 'шахмат'] }
+          ]
+        },
+        {
+          category: 'Советское кино',
+          icon: '🎬',
+          questions: [
+            { points: 100, q: '«Какая гадость эта ваша...» Что?', a: 'Заливная рыба', keywords: ['заливная', 'рыб'] },
+            { points: 200, q: 'Что купил Шарик, если Матроскин назвал его балбесом?', a: 'Кеды', keywords: ['кеды', 'обувь', 'кроссовки'] },
+            { points: 300, q: 'По какому адресу случилась «Ирония судьбы»?', a: '3-я улица Строителей, дом 25, кв. 12', keywords: ['строител', '25'] },
+            { points: 400, q: 'Что, по мнению Карлсона, лучше пирога с восемью свечками?', a: 'Восемь пирогов и одна свечка', keywords: ['восемь', '8', 'пирогов'] },
+            { points: 500, q: 'Кто сказал в кино: «Птичку жалко!»?', a: 'Шурик', keywords: ['шурик', 'демьяненко'] }
+          ]
+        },
+        {
+          category: 'Песни',
+          icon: '🎵',
+          questions: [
+            { points: 100, q: 'Из какого мультфильма песня «Кабы не было зимы»?', a: 'Зима в Простоквашино', keywords: ['простоквашино', 'зима'] },
+            { points: 200, q: 'Про какой город Утёсов пел «У Чёрного моря»?', a: 'Одесса', keywords: ['одесс'] },
+            { points: 300, q: 'Хит 90-х «Маленькая страна». Кто поёт?', a: 'Наташа Королёва', keywords: ['королёв', 'королев', 'наташ'] },
+            { points: 400, q: 'Из какой оперы взяли мелодию «Взвейтесь кострами»?', a: 'Фауст', keywords: ['фауст', 'гуно'] },
+            { points: 500, q: 'Закончите строчку: «Белые розы, белые розы, беззащитны...»', a: 'Шипы', keywords: ['шип'] }
+          ]
+        },
+        {
+          category: 'Эрудиция',
+          icon: '🎓',
+          questions: [
+            { points: 100, q: 'На каком предмете ровно 21 точка?', a: 'Игральный кубик', keywords: ['кубик', 'кост', 'дайс'] },
+            { points: 200, q: 'Когда человек выше ростом: утром или вечером?', a: 'Утром', keywords: ['утр'] },
+            { points: 300, q: 'Что такое дигидрогена монооксид?', a: 'Вода (H2O)', keywords: ['вод', 'h2o', 'аш два о'] },
+            { points: 400, q: 'Какой бочонок лото называют «гуси-лебеди»?', a: '22', keywords: ['22', 'двадцать два'] },
+            { points: 500, q: 'Какая планета Солнечной системы самая горячая?', a: 'Венера', keywords: ['венер'] }
+          ]
+        },
+        {
+          category: 'Друзьям',
+          icon: '😎',
+          questions: [
+            { points: 100, q: 'Синий, большой, с усами и набит зайцами. Что это?', a: 'Троллейбус', keywords: ['троллейбус', 'автобус'] },
+            { points: 200, q: 'Кофе без молока — американо. А кофе без воды?', a: 'Молотый или в зёрнах', keywords: ['зёрн', 'зерн', 'молот', 'сухой', 'эспрессо', 'растворим'] },
+            { points: 300, q: 'Что можно увидеть с закрытыми глазами?', a: 'Сон', keywords: ['сон', 'сны', 'темнот'] },
+            { points: 400, q: 'Что почувствовал Волдеморт, когда поджёг Поттера?', a: 'Гарри (гарь)', keywords: ['гарри', 'гарь', 'дым', 'жжен'] },
+            { points: 500, q: 'Какой месяц короче всех по количеству букв?', a: 'Май', keywords: ['май'] }
+          ]
+        },
+        {
+          category: 'Новый год',
+          icon: '🎄',
+          questions: [
+            { points: 100, q: 'Сколько виноградин испанцы съедают под бой часов?', a: '12', keywords: ['12', 'двенадцат'] },
+            { points: 200, q: '«Есть установка весело встретить Новый год!» Откуда это?', a: 'Карнавальная ночь', keywords: ['карнавал', 'ночь', 'огурцов'] },
+            { points: 300, q: 'В каком месяце на Руси встречали Новый год до Петра I?', a: 'В сентябре', keywords: ['сентябр', 'март'] },
+            { points: 400, q: 'С чем колумбийцы бегают вокруг квартала 31 декабря?', a: 'С пустым чемоданом', keywords: ['чемодан', 'сумк', 'рюкзак'] },
+            { points: 500, q: 'Как зовут Деда Мороза в Казахстане?', a: 'Аяз Ата', keywords: ['аяз ата', 'аяз'] }
+          ]
+        }
+      ];
+
+      const DEMO_JOKES = {
+        correct: [
+          'Вот это голова! Даже гуглить не пришлось!',
+          'Бам! В яблочко! Очки летят прямо на счёт.',
+          'Валера одобряет! Соседи уже аплодируют стоя.',
+          'Красиво зашло! Оливье сегодня точно заслужил.'
+        ],
+        wrong: [
+          'Эх, мимо кассы! Зато сказано с такой уверенностью!',
+          'Интересная версия... но вообще нет!',
+          'Очки улетают в зрительный зал. В следующий раз точно затащишь!',
+          'Почти! Осталось только правильный ответ угадать.'
+        ]
+      };
+
+      const state = {
+        roomCode: 'NEWY',
+        players: [],
+        kickedIds: [],
+        clearedAt: 0,
+        usedQuestions: [],
+        status: 'idle',
+        currentQuestion: null,
+        activeResponderId: null,
+        lastResult: null,
+        lastJoke: '«Даже если счёт в минусе — главное, что компания в сборе!»',
+        muted: false,
+        myPlayerId: null,
+        myClientId: 'client_' + Math.random().toString(36).slice(2, 10),
+        currentScreen: 'lobby',
+        lastRemoteAnswerTs: 0,
+        settings: Object.assign(
+          {
+            apiKey: '',
+            model: 'deepseek-chat',
+            apiUrl: 'https://api.deepseek.com/chat/completions',
+            tone: 'Без мата',
+            voiceURI: '',
+            ttsUrl: '',
+            musicEnabled: true,
+            musicVolume: 0.35
+          },
+          safeGetStorage('bryak_settings', {})
+        )
+      };
+
+      let localChannel = null;
+      let fbBridge = null;
+
+      function setSyncBadge(online, text) {
+        const dot = $('syncDot');
+        const label = $('syncText');
+        if (dot) {
+          dot.className = online
+            ? 'w-2 h-2 rounded-full bg-emerald-400'
+            : 'w-2 h-2 rounded-full bg-yellow-300';
+        }
+        if (label) label.textContent = text;
+      }
+
+      // ---- АУДИО: ТИХАЯ НОВОГОДНЯЯ МУЗЫКА + ГОЛОС ВАЛЕРЫ ----
+      let audioCtx = null;
+      let musicMasterGain = null;
+      let musicTimer = null;
+      let musicStep = 0;
+      let isDuckingMusic = false;
+      let activeExternalAudio = null;
+      let cachedVoices = [];
+      const speechQueue = [];
+      let isSpeakingQueue = false;
+
+      const JINGLE_NOTES = [
+        [659.25, 0.38], [659.25, 0.38], [659.25, 0.72],
+        [659.25, 0.38], [659.25, 0.38], [659.25, 0.72],
+        [659.25, 0.38], [783.99, 0.38], [523.25, 0.45], [587.33, 0.32], [659.25, 0.95],
+        [698.46, 0.38], [698.46, 0.38], [698.46, 0.45], [698.46, 0.32],
+        [698.46, 0.38], [659.25, 0.38], [659.25, 0.38], [659.25, 0.22], [659.25, 0.22],
+        [659.25, 0.38], [587.33, 0.38], [587.33, 0.38], [659.25, 0.38], [587.33, 0.58], [783.99, 0.85]
+      ];
+
+      function ensureAudioContext() {
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          if (!audioCtx) audioCtx = new AC();
+          if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+          if (!musicMasterGain && audioCtx) {
+            musicMasterGain = audioCtx.createGain();
+            musicMasterGain.gain.value = 0.0001;
+            musicMasterGain.connect(audioCtx.destination);
+          }
+          return audioCtx;
+        } catch {
+          return null;
+        }
+      }
+
+      function getTargetMusicGain() {
+        if (state.muted || !state.settings.musicEnabled) return 0.0001;
+        const vol = Math.max(0, Math.min(1, Number(state.settings.musicVolume ?? 0.35)));
+        const baseGain = 0.008 + vol * 0.025; // ~0.008..0.033 (очень тихо)
+        return isDuckingMusic ? Math.max(0.003, baseGain * 0.25) : baseGain;
+      }
+
+      function updateMusicGain(immediate = false) {
+        const ctx = ensureAudioContext();
+        if (!ctx || !musicMasterGain) return;
+        const target = getTargetMusicGain();
+        const now = ctx.currentTime;
+        musicMasterGain.gain.cancelScheduledValues(now);
+        if (immediate) musicMasterGain.gain.setValueAtTime(target, now);
+        else musicMasterGain.gain.setTargetAtTime(target, now, 0.14);
+      }
+
+      function playCelestaNote(freq, durationSec) {
+        const ctx = ensureAudioContext();
+        if (!ctx || !musicMasterGain || state.muted || !state.settings.musicEnabled) return;
+        try {
+          const now = ctx.currentTime;
+          const osc1 = ctx.createOscillator();
+          const osc2 = ctx.createOscillator();
+          const noteGain = ctx.createGain();
+
+          osc1.type = 'sine';
+          osc1.frequency.setValueAtTime(freq, now);
+          osc2.type = 'triangle';
+          osc2.frequency.setValueAtTime(freq * 2, now);
+
+          const overtoneGain = ctx.createGain();
+          overtoneGain.gain.setValueAtTime(0.12, now);
+          overtoneGain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+
+          noteGain.gain.setValueAtTime(0.0001, now);
+          noteGain.gain.linearRampToValueAtTime(0.65, now + 0.025);
+          noteGain.gain.exponentialRampToValueAtTime(0.0008, now + Math.max(0.25, durationSec * 1.15));
+
+          osc1.connect(noteGain);
+          osc2.connect(overtoneGain);
+          overtoneGain.connect(noteGain);
+          noteGain.connect(musicMasterGain);
+
+          osc1.start(now);
+          osc2.start(now);
+          osc1.stop(now + durationSec + 0.15);
+          osc2.stop(now + durationSec + 0.15);
+        } catch {}
+      }
+
+      function startBackgroundMusic() {
+        if (musicTimer) return;
+        ensureAudioContext();
+        updateMusicGain(false);
+        const tick = () => {
+          const [freq, dur] = JINGLE_NOTES[musicStep % JINGLE_NOTES.length];
+          musicStep += 1;
+          updateMusicGain(false);
+          playCelestaNote(freq, dur);
+          musicTimer = setTimeout(tick, Math.round(dur * 1000));
+        };
+        musicTimer = setTimeout(tick, 350);
+      }
+
+      function syncMusicControlsUI() {
+        const pct = Math.round(Math.max(0, Math.min(1, Number(state.settings.musicVolume ?? 0.35))) * 100);
+        const enabled = Boolean(state.settings.musicEnabled) && !state.muted;
+        if ($('musicVolumeSlider')) $('musicVolumeSlider').value = String(pct);
+        if ($('settingsMusicSlider')) $('settingsMusicSlider').value = String(pct);
+        if ($('musicVolumeValue')) $('musicVolumeValue').textContent = pct + '%';
+        if ($('musicToggleBtn')) {
+          $('musicToggleBtn').textContent = enabled ? '🎄' : '🔇';
+          $('musicToggleBtn').classList.toggle('opacity-50', !enabled);
+        }
+        if ($('settingsMusicToggleBtn')) {
+          $('settingsMusicToggleBtn').textContent = state.settings.musicEnabled ? '🎄 Вкл' : '⏸ Выкл';
+        }
+      }
+
+      function setMusicVolume(pct) {
+        const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
+        state.settings.musicVolume = clamped / 100;
+        if (clamped > 0 && !state.settings.musicEnabled) state.settings.musicEnabled = true;
+        safeSetStorage('bryak_settings', state.settings);
+        syncMusicControlsUI();
+        if (state.settings.musicEnabled && !state.muted) startBackgroundMusic();
+        else updateMusicGain(false);
+      }
+
+      function toggleMusicEnabled() {
+        state.settings.musicEnabled = !state.settings.musicEnabled;
+        safeSetStorage('bryak_settings', state.settings);
+        syncMusicControlsUI();
+        if (state.settings.musicEnabled && !state.muted) {
+          startBackgroundMusic();
+          showToast('🎄 Тихая новогодняя музыка включена');
+        } else {
+          updateMusicGain(false);
+          showToast('Новогодняя музыка на паузе');
+        }
+      }
+
+      function playSound(kind) {
+        if (state.muted) return;
+        try {
+          const ctx = ensureAudioContext();
+          if (!ctx) return;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          const now = ctx.currentTime;
+
+          if (kind === 'open') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(440, now);
+            osc.frequency.exponentialRampToValueAtTime(660, now + 0.14);
+            gain.gain.setValueAtTime(0.14, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+            osc.start(now); osc.stop(now + 0.22);
+          } else if (kind === 'buzz') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(520, now);
+            osc.frequency.exponentialRampToValueAtTime(880, now + 0.12);
+            gain.gain.setValueAtTime(0.22, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+            osc.start(now); osc.stop(now + 0.25);
+          } else if (kind === 'correct') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(523.25, now);
+            osc.frequency.setValueAtTime(659.25, now + 0.1);
+            osc.frequency.setValueAtTime(783.99, now + 0.2);
+            gain.gain.setValueAtTime(0.2, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+            osc.start(now); osc.stop(now + 0.45);
+          } else if (kind === 'wrong') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(220, now);
+            osc.frequency.linearRampToValueAtTime(140, now + 0.35);
+            gain.gain.setValueAtTime(0.16, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+            osc.start(now); osc.stop(now + 0.4);
+          }
+        } catch {}
+      }
+
+      function scoreRussianVoice(voice) {
+        const name = (voice.name || '').toLowerCase();
+        const lang = (voice.lang || '').toLowerCase();
+        let score = 0;
+        if (lang === 'ru-ru') score += 50;
+        else if (lang.startsWith('ru')) score += 35;
+        if (name.includes('natural') || name.includes('neural')) score += 45;
+        if (name.includes('yandex') || name.includes('алиса') || name.includes('alice')) score += 40;
+        if (name.includes('google')) score += 32;
+        if (name.includes('microsoft')) score += 30;
+        if (name.includes('dmitry') || name.includes('дмитрий') || name.includes('irina') || name.includes('ирина') || name.includes('svetlana') || name.includes('светлана')) score += 24;
+        if (voice.localService) score += 6;
+        return score;
+      }
+
+      function refreshVoiceList() {
+        try {
+          if (!('speechSynthesis' in window)) return;
+          const voices = window.speechSynthesis.getVoices() || [];
+          if (!voices.length) return;
+          cachedVoices = voices.slice().sort((a, b) => scoreRussianVoice(b) - scoreRussianVoice(a));
+          const select = $('voiceSelect');
+          if (!select) return;
+          const ruVoices = cachedVoices.filter((v) => (v.lang || '').toLowerCase().startsWith('ru'));
+          const pool = ruVoices.length ? ruVoices : cachedVoices;
+          const current = state.settings.voiceURI || '';
+          select.innerHTML = '<option value="">Авто (лучший русский)</option>' + pool.map((v) => {
+            const tag = (v.lang || '').toUpperCase();
+            return `<option value="${String(v.voiceURI || '').replace(/"/g, '&quot;')}">${v.name} (${tag})</option>`;
+          }).join('');
+          select.value = current;
+        } catch {}
+      }
+
+      function pickBestRussianVoice() {
+        if (state.settings.voiceURI && cachedVoices.length) {
+          const manual = cachedVoices.find((v) => v.voiceURI === state.settings.voiceURI);
+          if (manual) return manual;
+        }
+        if (!cachedVoices.length) refreshVoiceList();
+        if (!cachedVoices.length) return null;
+        const best = cachedVoices[0];
+        return scoreRussianVoice(best) >= 25 ? best : null;
+      }
+
+      function setSpeakingVisual(active) {
+        const mascot = $('valeraModalMascot');
+        const wave = $('modalWaveform');
+        isDuckingMusic = Boolean(active);
+        updateMusicGain(false);
+        if (active) {
+          mascot?.classList.add('valera-speaking');
+          wave?.classList.add('speaking');
+        } else {
+          mascot?.classList.remove('valera-speaking');
+          wave?.classList.remove('speaking');
+        }
+      }
+
+      function playChimeFallback(durationMs = 420) {
+        const ctx = ensureAudioContext();
+        if (!ctx || state.muted) return;
+        try {
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(587.33, now);
+          osc.frequency.exponentialRampToValueAtTime(880, now + durationMs / 1000);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + durationMs / 1000);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + durationMs / 1000 + 0.05);
+        } catch {}
+      }
+
+      async function tryExternalTts(text) {
+        const tpl = (state.settings.ttsUrl || '').trim();
+        if (!tpl) return false;
+        const url = tpl.includes('{text}')
+          ? tpl.replace(/\{text\}/g, encodeURIComponent(text))
+          : `${tpl}${tpl.includes('?') ? '&' : '?'}text=${encodeURIComponent(text)}`;
+
+        let audioSrc = url;
+        try {
+          const probe = await fetch(url);
+          const ct = probe.headers.get('content-type') || '';
+          if (ct.includes('application/json')) {
+            const json = await probe.json();
+            if (json && typeof json.url === 'string') audioSrc = json.url;
+          }
+        } catch {}
+
+        return new Promise((resolve) => {
+          try {
+            if (activeExternalAudio) {
+              activeExternalAudio.pause();
+              activeExternalAudio = null;
+            }
+            const audio = new Audio(audioSrc);
+            activeExternalAudio = audio;
+            audio.onended = () => { activeExternalAudio = null; resolve(true); };
+            audio.onerror = () => { activeExternalAudio = null; resolve(false); };
+            audio.play().catch(() => { activeExternalAudio = null; resolve(false); });
+          } catch {
+            resolve(false);
+          }
+        });
+      }
+
+      function drainSpeechQueue() {
+        if (isSpeakingQueue) return;
+        const item = speechQueue.shift();
+        if (!item) {
+          setSpeakingVisual(false);
+          return;
+        }
+        isSpeakingQueue = true;
+        setSpeakingVisual(true);
+
+        const finishItem = () => {
+          isSpeakingQueue = false;
+          if (speechQueue.length > 0) drainSpeechQueue();
+          else setSpeakingVisual(false);
+        };
+
+        (async () => {
+          if (item.chimeBefore) playChimeFallback(220);
+          const usedExternal = await tryExternalTts(item.text);
+          if (usedExternal) { finishItem(); return; }
+
+          try {
+            if (!('speechSynthesis' in window)) {
+              playChimeFallback(450);
+              setTimeout(finishItem, 480);
+              return;
+            }
+            const utter = new SpeechSynthesisUtterance(item.text);
+            const voice = pickBestRussianVoice();
+            if (voice) utter.voice = voice;
+            utter.lang = voice?.lang || 'ru-RU';
+            utter.rate = 1.02;
+            utter.pitch = 1.0;
+            utter.onend = finishItem;
+            utter.onerror = () => {
+              playChimeFallback(350);
+              setTimeout(finishItem, 380);
+            };
+            window.speechSynthesis.speak(utter);
+          } catch {
+            playChimeFallback(350);
+            setTimeout(finishItem, 380);
+          }
+        })();
+      }
+
+      function stopAllSpeech() {
+        speechQueue.length = 0;
+        isSpeakingQueue = false;
+        if (activeExternalAudio) {
+          try { activeExternalAudio.pause(); } catch {}
+          activeExternalAudio = null;
+        }
+        try {
+          if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        } catch {}
+        setSpeakingVisual(false);
+      }
+
+      function speakText(text, opts = {}) {
+        if (state.muted || !text) return;
+        if (opts.replace) stopAllSpeech();
+        speechQueue.push({ text: String(text), chimeBefore: Boolean(opts.chimeBefore) });
+        drainSpeechQueue();
+      }
+
+      // ---- ИМЕНА И СИНХРОНИЗАЦИЯ ----
+      function loadRecentNames() {
+        const list = safeGetStorage(RECENT_NAMES_KEY, []);
+        return Array.isArray(list) ? list.filter((x) => typeof x === 'string' && x.trim()) : [];
+      }
+
+      function saveRecentName(name) {
+        const clean = (name || '').trim().slice(0, 18);
+        if (!clean) return;
+        const prev = loadRecentNames().filter((n) => n.toLowerCase() !== clean.toLowerCase());
+        safeSetStorage(RECENT_NAMES_KEY, [clean, ...prev].slice(0, 6));
+        renderRecentNames();
+      }
+
+      function renderRecentNames() {
+        const wrap = $('recentNamesWrap');
+        const list = $('recentNamesList');
+        if (!wrap || !list) return;
+        const names = loadRecentNames();
+        if (!names.length) {
+          wrap.classList.add('hidden');
+          list.innerHTML = '';
+          return;
+        }
+        wrap.classList.remove('hidden');
+        list.innerHTML = names.map((n) =>
+          `<button type="button" data-recent-name="${String(n).replace(/"/g, '&quot;')}" class="recent-name-chip px-2.5 py-1 rounded-full bg-indigo-900/90 hover:bg-indigo-700 border border-indigo-400/30 text-xs font-bold text-indigo-100 transition">${n}</button>`
+        ).join('');
+      }
+
+      function buildRoomPayload() {
+        return {
+          roomCode: state.roomCode,
+          status: state.status,
+          players: state.players.slice(0, MAX_PLAYERS),
+          kickedIds: state.kickedIds.slice(-50),
+          clearedAt: state.clearedAt,
+          usedQuestions: state.usedQuestions,
+          currentQuestion: state.currentQuestion,
+          activeResponderId: state.activeResponderId,
+          lastResult: state.lastResult,
+          lastJoke: state.lastJoke,
+          updatedAt: Date.now()
+        };
+      }
+
+      async function writeRoomToCloud(partial) {
+        const payload = buildRoomPayload();
+        try {
+          if (localChannel) localChannel.postMessage({ type: 'STATE_SYNC', room: state.roomCode, payload });
+        } catch {}
+        try {
+          window.localStorage.setItem('bryak_room_state_' + state.roomCode, JSON.stringify(payload));
+        } catch {}
+
+        if (fbBridge && typeof fbBridge.write === 'function') {
+          try {
+            await fbBridge.write(state.roomCode, Object.assign({}, partial || payload, { updatedAt: Date.now() }));
+          } catch {}
+        }
+      }
+
+      function showPlayerNotice(msg, kind = 'warn') {
+        const el = $('playerNoticeBanner');
+        if (!el) return;
+        el.textContent = msg;
+        el.className = 'rounded-2xl px-4 py-3 text-sm font-bold border ' + (
+          kind === 'error'
+            ? 'bg-rose-500/20 border-rose-400/60 text-rose-200'
+            : 'bg-yellow-400/20 border-yellow-300/60 text-yellow-200'
+        );
+        el.classList.remove('hidden');
+      }
+
+      function hidePlayerNotice() {
+        $('playerNoticeBanner')?.classList.add('hidden');
+      }
+
+      function forceLeavePlayerScreen(reasonMsg, kind = 'error') {
+        state.myPlayerId = null;
+        if (state.activeResponderId && !state.players.some((p) => p.id === state.activeResponderId)) {
+          state.activeResponderId = null;
+        }
+        $('player-active-panel')?.classList.add('hidden');
+        $('player-join-panel')?.classList.remove('hidden');
+        showPlayerNotice(reasonMsg, kind);
+        showToast(reasonMsg);
+      }
+
+      function applyRemoteRoomState(data) {
+        if (!data) return;
+        if (Array.isArray(data.kickedIds)) state.kickedIds = data.kickedIds.slice(-50);
+        if (typeof data.clearedAt === 'number' && data.clearedAt > state.clearedAt) state.clearedAt = data.clearedAt;
+        if (Array.isArray(data.players)) state.players = data.players.slice(0, MAX_PLAYERS);
+        if (Array.isArray(data.usedQuestions)) state.usedQuestions = data.usedQuestions;
+        if (data.status) state.status = data.status;
+        if ('currentQuestion' in data) state.currentQuestion = data.currentQuestion;
+        if ('activeResponderId' in data) state.activeResponderId = data.activeResponderId;
+        if ('lastResult' in data) state.lastResult = data.lastResult;
+        if (data.lastJoke) state.lastJoke = data.lastJoke;
+
+        if (state.activeResponderId && !state.players.some((p) => p.id === state.activeResponderId)) {
+          state.activeResponderId = null;
+          if (state.status === 'answering') state.status = 'waiting_buzz';
+        }
+
+        if (state.myPlayerId) {
+          const stillInRoom = state.players.some((p) => p.id === state.myPlayerId);
+          const wasKicked = state.kickedIds.includes(state.myPlayerId);
+          if (!stillInRoom || wasKicked) {
+            forceLeavePlayerScreen('Ведущий удалил вас из комнаты. Можно зайти заново.', 'error');
+          }
+        }
+
+        if (state.currentScreen === 'tv') {
+          renderBoard();
+          renderScoreboard();
+          renderPlayersModalList();
+          const modal = $('questionModal');
+          if (modal && !modal.classList.contains('hidden')) {
+            renderQuestionBuzzerButtons();
+            if (state.status === 'answering' && state.activeResponderId) {
+              const responder = state.players.find((p) => p.id === state.activeResponderId);
+              if (responder) {
+                $('activeResponderName').textContent = responder.name;
+                $('qBuzzerPhase').classList.add('hidden');
+                $('qAnswerPhase').classList.remove('hidden');
+                $('qResultPhase').classList.add('hidden');
+              }
+            } else if (state.status === 'waiting_buzz') {
+              $('qBuzzerPhase').classList.remove('hidden');
+              $('qAnswerPhase').classList.add('hidden');
+              $('qResultPhase').classList.add('hidden');
+            }
+            if (data.remoteAnswer && data.remoteAnswer.ts && data.remoteAnswer.ts > state.lastRemoteAnswerTs) {
+              state.lastRemoteAnswerTs = data.remoteAnswer.ts;
+              if (state.status === 'answering' && data.remoteAnswer.playerId === state.activeResponderId) {
+                $('answerInput').value = data.remoteAnswer.text || '';
+                submitAnswerFromTV();
+              }
+            }
+          }
+        }
+        updatePlayerUI();
+      }
+
+      function subscribeToRoom(roomCode) {
+        try {
+          if (localChannel) localChannel.close();
+          if (typeof BroadcastChannel !== 'undefined') {
+            localChannel = new BroadcastChannel('bryak_room_' + roomCode);
+            localChannel.onmessage = (ev) => {
+              if (ev?.data?.room !== state.roomCode) return;
+              if (ev.data.type === 'STATE_SYNC' && ev.data.payload) applyRemoteRoomState(ev.data.payload);
+              if (ev.data.type === 'BUZZ_LOCAL') handleLocalBuzz(ev.data.playerId, true);
+              if (ev.data.type === 'ANSWER_LOCAL') handleIncomingRemoteAnswer(ev.data.playerId, ev.data.answer, ev.data.ts);
+              if (ev.data.type === 'JOIN_LOCAL') handleLocalPlayerJoin(ev.data.id, ev.data.name, ev.data.online);
+              if (ev.data.type === 'RENAME_LOCAL') handleLocalPlayerRename(ev.data.id, ev.data.name);
+              if (ev.data.type === 'KICK_LOCAL') kickPlayer(ev.data.id, true);
+              if (ev.data.type === 'CLEAR_PLAYERS_LOCAL') clearAllPlayers(true);
+            };
+          }
+        } catch {}
+
+        if (fbBridge && typeof fbBridge.subscribe === 'function') {
+          try { fbBridge.subscribe(roomCode, applyRemoteRoomState); } catch {}
+        }
+      }
+
+      function handleLocalBuzz(playerId, fromBroadcast = false) {
+        if (state.status !== 'waiting_buzz' || state.activeResponderId) return;
+        const player = state.players.find((p) => p.id === playerId);
+        if (!player) return;
+
+        state.activeResponderId = playerId;
+        state.status = 'answering';
+        playSound('buzz');
+
+        const modal = $('questionModal');
+        if (modal && !modal.classList.contains('hidden')) {
+          $('activeResponderName').textContent = player.name;
+          $('qBuzzerPhase').classList.add('hidden');
+          $('qAnswerPhase').classList.remove('hidden');
+          $('qResultPhase').classList.add('hidden');
+          $('answerInput')?.focus();
+        }
+
+        renderScoreboard();
+        updatePlayerUI();
+
+        if (!fromBroadcast) {
+          try {
+            if (localChannel) localChannel.postMessage({ type: 'BUZZ_LOCAL', room: state.roomCode, playerId });
+          } catch {}
+          writeRoomToCloud({ status: 'answering', activeResponderId: playerId });
+        }
+      }
+
+      async function pressBuzzer(playerId) {
+        playSound('buzz');
+        if (fbBridge && typeof fbBridge.buzz === 'function') {
+          try {
+            const handled = await fbBridge.buzz(state.roomCode, playerId);
+            if (handled) return;
+          } catch {}
+        }
+        handleLocalBuzz(playerId, false);
+      }
+
+      function handleLocalPlayerJoin(id, name, online = true) {
+        if (!id || !name) return;
+        state.kickedIds = state.kickedIds.filter((x) => x !== id);
+        const existing = state.players.find((p) => p.id === id);
+        if (existing) {
+          existing.name = name;
+          existing.online = online;
+          existing.lastSeen = Date.now();
+        } else {
+          if (state.players.length >= MAX_PLAYERS) return;
+          state.players.push({ id, name, score: 0, online, lastSeen: Date.now() });
+          showToast('🎮 ' + name + ' вошёл в комнату!');
+        }
+        renderScoreboard();
+        renderPlayersModalList();
+        updatePlayerUI();
+      }
+
+      function handleLocalPlayerRename(id, newName) {
+        const clean = (newName || '').trim().slice(0, 18);
+        if (!id || !clean) return;
+        const p = state.players.find((pl) => pl.id === id);
+        if (p) { p.name = clean; p.lastSeen = Date.now(); }
+        if (state.myPlayerId === id) $('buzzerPlayerNameDisplay').textContent = clean;
+        renderScoreboard();
+        renderPlayersModalList();
+        updatePlayerUI();
+      }
+
+      function kickPlayer(playerId, fromBroadcast = false) {
+        const target = state.players.find((p) => p.id === playerId);
+        const targetName = target ? target.name : 'Игрок';
+
+        state.players = state.players.filter((p) => p.id !== playerId);
+        if (!state.kickedIds.includes(playerId)) state.kickedIds = [...state.kickedIds.slice(-49), playerId];
+
+        let statusChanged = false;
+        if (state.activeResponderId === playerId) {
+          state.activeResponderId = null;
+          statusChanged = true;
+          if (state.status === 'answering') state.status = 'waiting_buzz';
+        }
+
+        if (state.myPlayerId === playerId) {
+          forceLeavePlayerScreen('Ведущий удалил вас из комнаты. Можно зайти заново.', 'error');
+        }
+
+        const modal = $('questionModal');
+        if (modal && !modal.classList.contains('hidden')) {
+          renderQuestionBuzzerButtons();
+          if (statusChanged && state.status === 'waiting_buzz') {
+            $('qBuzzerPhase').classList.remove('hidden');
+            $('qAnswerPhase').classList.add('hidden');
+            $('qResultPhase').classList.add('hidden');
+          }
+        }
+
+        renderScoreboard();
+        renderPlayersModalList();
+        updatePlayerUI();
+
+        if (!fromBroadcast) {
+          showToast('✕ ' + targetName + ' удалён из комнаты');
+          try {
+            if (localChannel) localChannel.postMessage({ type: 'KICK_LOCAL', room: state.roomCode, id: playerId });
+          } catch {}
+          writeRoomToCloud({
+            players: state.players,
+            kickedIds: state.kickedIds,
+            status: state.status,
+            activeResponderId: state.activeResponderId
+          });
+        }
+      }
+
+      function clearAllPlayers(fromBroadcast = false) {
+        const removedIds = state.players.map((p) => p.id);
+        state.players = [];
+        state.kickedIds = Array.from(new Set([...state.kickedIds, ...removedIds])).slice(-50);
+        state.clearedAt = Date.now();
+        state.activeResponderId = null;
+        if (state.status === 'answering') state.status = 'waiting_buzz';
+
+        if (state.myPlayerId) {
+          forceLeavePlayerScreen('Ведущий очистил комнату. Можно зайти заново.', 'error');
+        }
+
+        const modal = $('questionModal');
+        if (modal && !modal.classList.contains('hidden')) {
+          renderQuestionBuzzerButtons();
+          if (state.status === 'waiting_buzz') {
+            $('qBuzzerPhase').classList.remove('hidden');
+            $('qAnswerPhase').classList.add('hidden');
+            $('qResultPhase').classList.add('hidden');
+          }
+        }
+
+        renderScoreboard();
+        renderPlayersModalList();
+        updatePlayerUI();
+
+        if (!fromBroadcast) {
+          showToast('Все игроки удалены из комнаты');
+          try {
+            if (localChannel) localChannel.postMessage({ type: 'CLEAR_PLAYERS_LOCAL', room: state.roomCode, clearedAt: state.clearedAt });
+          } catch {}
+          writeRoomToCloud({
+            players: [],
+            kickedIds: state.kickedIds,
+            clearedAt: state.clearedAt,
+            status: state.status,
+            activeResponderId: null
+          });
+        }
+      }
+
+      function adjustPlayerScore(playerId, delta) {
+        const p = state.players.find((pl) => pl.id === playerId);
+        if (!p) return;
+        p.score += delta;
+        renderScoreboard();
+        renderPlayersModalList();
+        updatePlayerUI();
+        writeRoomToCloud({ players: state.players });
+        showToast(`${p.name}: ${delta > 0 ? '+' + delta : delta}`);
+      }
+
+      function handleIncomingRemoteAnswer(playerId, answer, ts) {
+        if (ts && ts <= state.lastRemoteAnswerTs) return;
+        if (ts) state.lastRemoteAnswerTs = ts;
+        if (state.currentScreen === 'tv' && state.activeResponderId === playerId) {
+          $('answerInput').value = answer || '';
+          submitAnswerFromTV();
+        }
+      }
+
+      function startSpeechRecognition(inputId) {
+        try {
+          const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+          if (!SR) {
+            showToast('Голосовой ввод не поддерживается браузером — впиши текстом.');
+            return;
+          }
+          const rec = new SR();
+          rec.lang = 'ru-RU';
+          rec.interimResults = false;
+          rec.maxAlternatives = 1;
+          showToast('🎤 Говорите ответ...');
+          rec.onresult = (ev) => {
+            const text = ev.results?.[0]?.[0]?.transcript || '';
+            const input = $(inputId);
+            if (input) input.value = text;
+            showToast('Распознано: «' + text + '»');
+          };
+          rec.onerror = () => showToast('Не удалось распознать речь, попробуй ещё раз.');
+          rec.start();
+        } catch {
+          showToast('Микрофон недоступен в этом режиме.');
+        }
+      }
+
+      function renderGarland() {
+        const garland = $('garland');
+        if (!garland) return;
+        const count = Math.max(20, Math.floor(window.innerWidth / 34));
+        garland.innerHTML = Array.from({ length: count }).map(() => '<span class="bulb"></span>').join('');
+      }
+
+      function switchScreen(name) {
+        state.currentScreen = name;
+        ['lobby', 'tv', 'player', 'finale'].forEach((s) => {
+          $('screen-' + s)?.classList.toggle('hidden', s !== name);
+        });
+        if (name === 'tv') {
+          renderBoard();
+          renderScoreboard();
+          writeRoomToCloud();
+        } else if (name === 'player') {
+          updatePlayerUI();
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function renderBoard() {
+        const board = $('gameBoard');
+        if (!board) return;
+        const total = QUESTION_PACKS.reduce((acc, p) => acc + p.questions.length, 0);
+        const leftEl = $('questionsLeft');
+        if (leftEl) leftEl.textContent = (total - state.usedQuestions.length) + ' / ' + total;
+
+        board.innerHTML = QUESTION_PACKS.map((pack, catIdx) => {
+          const cells = pack.questions.map((q, qIdx) => {
+            const key = catIdx + '-' + qIdx;
+            const used = state.usedQuestions.includes(key);
+            return `<button type="button" ${used ? 'disabled' : ''} data-cat="${catIdx}" data-q="${qIdx}" class="board-cell rounded-2xl py-3 sm:py-4 font-display font-black text-xl sm:text-2xl ${used ? '' : 'text-yellow-300'}">${used ? '—' : q.points}</button>`;
+          }).join('');
+
+          return `<div class="grid grid-cols-12 gap-2.5 items-stretch">
+            <div class="col-span-3 bg-[#1d2870] border border-white/10 rounded-2xl px-3 py-2 flex items-center gap-2 font-display font-bold text-sm sm:text-base">
+              <span class="text-lg sm:text-xl">${pack.icon}</span>
+              <span class="leading-tight">${pack.category}</span>
+            </div>
+            <div class="col-span-9 grid grid-cols-5 gap-2.5">${cells}</div>
+          </div>`;
+        }).join('');
+      }
+
+      function renderScoreboard() {
+        const el = $('scoreboard');
+        const countEl = $('playersCountBtn');
+        const capEl = $('scoreboardCapacity');
+        if (countEl) countEl.textContent = String(state.players.length);
+        if (capEl) capEl.textContent = `${state.players.length}/${MAX_PLAYERS}`;
+        if (!el) return;
+
+        if (!state.players.length) {
+          el.innerHTML = `<div class="col-span-full bg-[#0e1440] border border-dashed border-indigo-400/35 rounded-2xl p-5 text-center text-indigo-200 text-sm">
+            Пока никого нет за столом (0/${MAX_PLAYERS}). Откройте <strong class="text-yellow-300">Пульт игрока</strong> на телефонах, введите имя и зайдите по коду <strong class="text-yellow-300 font-mono">${state.roomCode}</strong> — или добавьте игрока в меню «Игроки».
+          </div>`;
+          return;
+        }
+
+        const now = Date.now();
+        el.innerHTML = state.players.map((p, idx) => {
+          const active = state.activeResponderId === p.id;
+          const isOnline = p.online !== false && (!p.lastSeen || now - p.lastSeen < 120000);
+          const statusLabel = active
+            ? '<span class="text-yellow-300 font-black">🎤 Отвечает</span>'
+            : (isOnline ? '<span class="text-emerald-400 font-bold">● В сети</span>' : '<span class="text-indigo-400">○ Офлайн</span>');
+
+          return `<div class="bg-[#0e1440] border-2 ${active ? 'border-yellow-300 shadow-[0_0_20px_rgba(255,212,59,0.4)]' : 'border-white/10'} rounded-2xl p-3 text-center transition flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between text-xs text-indigo-300 font-bold">
+              <span>[${idx + 1}] ${statusLabel}</span>
+              <button type="button" data-kick-tv="${p.id}" title="Удалить игрока из комнаты" class="w-6 h-6 rounded-lg bg-rose-500/20 hover:bg-rose-500 text-rose-200 hover:text-white font-black text-xs flex items-center justify-center transition">✕</button>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <div class="font-display font-bold text-base truncate text-left">${p.name}</div>
+              <span class="text-yellow-300 font-display text-lg font-black shrink-0">${p.score}</span>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button type="button" data-score-delta="-100" data-player-id="${p.id}" class="py-1.5 rounded-xl bg-white/10 hover:bg-rose-500/80 text-white text-xs font-black transition">−100</button>
+              <button type="button" data-sim-buzz="${p.id}" class="py-1.5 rounded-xl bg-[#ff3b5c] hover:bg-[#ff5270] text-white text-xs font-black uppercase transition">Жми!</button>
+              <button type="button" data-score-delta="100" data-player-id="${p.id}" class="py-1.5 rounded-xl bg-white/10 hover:bg-emerald-500/80 text-white text-xs font-black transition">+100</button>
+            </div>
+          </div>`;
+        }).join('');
+      }
+
+      function openQuestion(catIdx, qIdx) {
+        const pack = QUESTION_PACKS[catIdx];
+        const qData = pack?.questions?.[qIdx];
+        if (!pack || !qData) return;
+
+        state.currentQuestion = {
+          catIdx,
+          qIdx,
+          category: pack.icon + ' ' + pack.category,
+          points: qData.points,
+          q: qData.q,
+          a: qData.a,
+          keywords: qData.keywords
+        };
+        state.activeResponderId = null;
+        state.status = 'waiting_buzz';
+        state.lastResult = null;
+
+        $('qCategory').textContent = state.currentQuestion.category;
+        $('qPoints').textContent = String(qData.points);
+        $('qText').textContent = qData.q;
+        $('answerInput').value = '';
+
+        $('qBuzzerPhase').classList.remove('hidden');
+        $('qAnswerPhase').classList.add('hidden');
+        $('qLoadingPhase').classList.add('hidden');
+        $('qResultPhase').classList.add('hidden');
+
+        renderQuestionBuzzerButtons();
+        $('questionModal').classList.remove('hidden');
+
+        playSound('open');
+        writeRoomToCloud({
+          status: 'waiting_buzz',
+          currentQuestion: state.currentQuestion,
+          activeResponderId: null,
+          lastResult: null,
+          remoteAnswer: null
+        });
+        speakText(pack.category + ', за ' + qData.points + '. ' + qData.q);
+      }
+
+      function renderQuestionBuzzerButtons() {
+        const container = $('qBuzzerButtons');
+        if (!container) return;
+        if (!state.players.length) {
+          container.innerHTML = '<div class="text-xs text-indigo-300">Нет активных игроков в комнате.</div>';
+          return;
+        }
+        container.innerHTML = state.players.map((p, idx) =>
+          `<button type="button" data-pick="${p.id}" class="px-5 py-3 rounded-2xl bg-[#ff3b5c] hover:bg-[#ff5270] text-white font-display font-black text-base shadow-[0_4px_0_#a11630] transition">[${idx + 1}] ${p.name}</button>`
+        ).join('');
+      }
+
+      function resetBuzzerPhase() {
+        state.activeResponderId = null;
+        state.status = 'waiting_buzz';
+        state.lastResult = null;
+        $('qBuzzerPhase').classList.remove('hidden');
+        $('qAnswerPhase').classList.add('hidden');
+        $('qResultPhase').classList.add('hidden');
+        writeRoomToCloud({ status: 'waiting_buzz', activeResponderId: null, lastResult: null, remoteAnswer: null });
+      }
+
+      function evaluateLocally(qObj, userAnswer, playerName) {
+        const norm = userAnswer.toLowerCase().trim();
+        const correctNorm = qObj.a.toLowerCase().trim();
+        const isCorrect = norm === correctNorm ||
+          (qObj.keywords && qObj.keywords.some((kw) => norm.includes(kw.toLowerCase())));
+
+        let comment;
+        if (state.settings.tone === 'Без шуток') {
+          comment = isCorrect ? playerName + ', верно! Засчитываем очки.' : playerName + ', увы, ответ неверный.';
+        } else {
+          const pool = isCorrect ? DEMO_JOKES.correct : DEMO_JOKES.wrong;
+          comment = pool[Math.floor(Math.random() * pool.length)];
+        }
+        return { is_correct: isCorrect, comment };
+      }
+
+      async function evaluateWithDeepSeek(qObj, userAnswer, playerName) {
+        const toneMap = {
+          'Без мата': 'Шути остроумно и по-доброму, строго БЕЗ мата.',
+          'С матом': 'Шути дерзко в стиле стендапа для взрослой компании.',
+          'Без шуток': 'Отвечай максимально кратко и без шуток.'
+        };
+        const sysPrompt = 'Ты — ИИ-ведущий викторины «БРЯК» по имени Валера. ' +
+          (toneMap[state.settings.tone] || toneMap['Без мата']) +
+          ' Верни СТРОГО JSON без markdown: {"is_correct": true/false, "comment": "короткая реплика 1-2 предложения"}';
+
+        try {
+          const res = await fetch(state.settings.apiUrl, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer ' + state.settings.apiKey
+            },
+            body: JSON.stringify({
+              model: state.settings.model || 'deepseek-chat',
+              temperature: 0.8,
+              messages: [
+                { role: 'system', content: sysPrompt },
+                { role: 'user', content: `Вопрос: ${qObj.q}\nЭталон: ${qObj.a}\nИгрок: ${playerName}\nОтвет: ${userAnswer}\nОчки: ${qObj.points}` }
+              ]
+            })
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          const raw = data?.choices?.[0]?.message?.content || '{}';
+          const parsed = JSON.parse(raw.replace(/```json|```/g, '').trim());
+          return {
+            is_correct: Boolean(parsed.is_correct),
+            comment: String(parsed.comment || (parsed.is_correct ? 'Верно!' : 'Мимо!'))
+          };
+        } catch {
+          showToast('DeepSeek недоступен — сработала локальная проверка.');
+          return evaluateLocally(qObj, userAnswer, playerName);
+        }
+      }
+
+      function applyScoreOutcome(player, qObj, isCorrect, customComment) {
+        const comment = customComment || (isCorrect
+          ? DEMO_JOKES.correct[Math.floor(Math.random() * DEMO_JOKES.correct.length)]
+          : DEMO_JOKES.wrong[Math.floor(Math.random() * DEMO_JOKES.wrong.length)]);
+
+        $('qAnswerPhase').classList.add('hidden');
+        $('qLoadingPhase').classList.add('hidden');
+
+        const badge = $('resultBadge');
+        const delta = $('scoreDeltaLabel');
+        const tryBtn = $('tryAnotherBtn');
+
+        if (isCorrect) {
+          player.score += qObj.points;
+          playSound('correct');
+          badge.className = 'inline-flex items-center gap-2 px-4 py-1.5 rounded-full font-display font-black text-base mx-auto block w-fit bg-emerald-400 text-[#0c1133]';
+          badge.textContent = `✅ ВЕРНО! +${qObj.points}`;
+          delta.className = 'font-black text-emerald-600';
+          delta.textContent = `${player.name}: +${qObj.points}`;
+          tryBtn.classList.add('hidden');
+        } else {
+          player.score -= qObj.points;
+          playSound('wrong');
+          badge.className = 'inline-flex items-center gap-2 px-4 py-1.5 rounded-full font-display font-black text-base mx-auto block w-fit bg-[#ff3b5c] text-white';
+          badge.textContent = `❌ НЕВЕРНО! −${qObj.points}`;
+          delta.className = 'font-black text-rose-600';
+          delta.textContent = `${player.name}: −${qObj.points}`;
+          tryBtn.classList.remove('hidden');
+        }
+
+        $('valeraJokeText').textContent = comment;
+        $('correctAnswerReveal').textContent = qObj.a;
+        $('qResultPhase').classList.remove('hidden');
+
+        state.status = 'result';
+        state.lastJoke = `«${comment}»`;
+        state.lastResult = {
+          is_correct: isCorrect,
+          comment,
+          answer: qObj.a,
+          points: qObj.points,
+          playerName: player.name
+        };
+
+        renderScoreboard();
+        writeRoomToCloud({ status: 'result', players: state.players, lastResult: state.lastResult, lastJoke: state.lastJoke });
+        speakText(comment);
+      }
+
+      async function submitAnswerFromTV() {
+        const answer = ($('answerInput').value || '').trim();
+        if (!answer) { showToast('Введите или надиктуйте ответ!'); return; }
+        if (!state.activeResponderId || !state.currentQuestion) return;
+
+        const player = state.players.find((p) => p.id === state.activeResponderId);
+        const qObj = state.currentQuestion;
+        if (!player) return;
+
+        $('qAnswerPhase').classList.add('hidden');
+        $('qLoadingPhase').classList.remove('hidden');
+
+        const result = (state.settings.apiKey && state.settings.apiKey.startsWith('sk-'))
+          ? await evaluateWithDeepSeek(qObj, answer, player.name)
+          : evaluateLocally(qObj, answer, player.name);
+
+        applyScoreOutcome(player, qObj, result.is_correct, result.comment);
+      }
+
+      function applyManualScore(isCorrect) {
+        if (!state.activeResponderId || !state.currentQuestion) return;
+        const player = state.players.find((p) => p.id === state.activeResponderId);
+        if (!player) return;
+        const comment = isCorrect
+          ? `Ведущий засчитал ответ ${player.name} вручную!`
+          : `Ведущий списал очки у ${player.name} вручную.`;
+        applyScoreOutcome(player, state.currentQuestion, isCorrect, comment);
+      }
+
+      function closeQuestionModal() {
+        $('questionModal').classList.add('hidden');
+        state.status = 'idle';
+        state.currentQuestion = null;
+        state.activeResponderId = null;
+        state.lastResult = null;
+        stopAllSpeech();
+        writeRoomToCloud({ status: 'idle', currentQuestion: null, activeResponderId: null, lastResult: null, remoteAnswer: null });
+      }
+
+      function finishQuestion() {
+        if (state.currentQuestion) {
+          const key = state.currentQuestion.catIdx + '-' + state.currentQuestion.qIdx;
+          if (!state.usedQuestions.includes(key)) state.usedQuestions.push(key);
+        }
+        state.status = 'idle';
+        state.currentQuestion = null;
+        state.activeResponderId = null;
+        state.lastResult = null;
+        $('questionModal').classList.add('hidden');
+        stopAllSpeech();
+
+        renderBoard();
+        renderScoreboard();
+        writeRoomToCloud({
+          status: 'idle',
+          usedQuestions: state.usedQuestions,
+          currentQuestion: null,
+          activeResponderId: null,
+          lastResult: null,
+          remoteAnswer: null
+        });
+
+        const total = QUESTION_PACKS.reduce((acc, p) => acc + p.questions.length, 0);
+        if (state.usedQuestions.length >= total) showFinale();
+      }
+
+      function showFinale() {
+        const sorted = [...state.players].sort((a, b) => b.score - a.score);
+        const medals = ['🥇 1 место', '🥈 2 место', '🥉 3 место'];
+        const styles = [
+          'sm:order-2 sm:scale-105 border-yellow-300 bg-gradient-to-b from-yellow-400/20 to-[#0e1440]',
+          'sm:order-1 border-slate-300/40 bg-[#0e1440]',
+          'sm:order-3 border-amber-700/60 bg-[#0e1440]'
+        ];
+        $('podiumContainer').innerHTML = sorted.slice(0, 3).map((p, i) => `
+          <div class="rounded-3xl p-6 border-2 ${styles[i] || styles[2]} space-y-2">
+            <div class="text-sm font-bold text-indigo-200">${medals[i] || ''}</div>
+            <div class="font-display text-3xl font-black">${p.name}</div>
+            <div class="font-display text-4xl font-black text-yellow-300">${p.score}</div>
+          </div>
+        `).join('');
+        $('bestJokeText').textContent = state.lastJoke;
+        switchScreen('finale');
+      }
+
+      function resetGame() {
+        state.usedQuestions = [];
+        state.players.forEach((p) => { p.score = 0; });
+        state.status = 'idle';
+        state.currentQuestion = null;
+        state.activeResponderId = null;
+        state.lastResult = null;
+        renderBoard();
+        renderScoreboard();
+        writeRoomToCloud();
+        switchScreen('tv');
+        showToast('Новая игра началась!');
+      }
+
+      function joinAsPlayer(id, name, roomCode) {
+        const cleanName = (name || '').trim().slice(0, 18);
+        if (!cleanName) { showToast('Впиши своё имя!'); return; }
+        const cleanRoom = (roomCode || state.roomCode || 'NEWY').toUpperCase().trim().slice(0, 8) || 'NEWY';
+        const roomChanged = cleanRoom !== state.roomCode;
+        state.roomCode = cleanRoom;
+        const playerId = id || state.myClientId;
+
+        const cached = safeGetStorage('bryak_room_state_' + cleanRoom, null);
+        if (cached && cached.roomCode === cleanRoom) {
+          if (Array.isArray(cached.kickedIds)) state.kickedIds = cached.kickedIds.slice(-50);
+          if (Array.isArray(cached.players) && (!state.players.length || roomChanged)) {
+            state.players = cached.players.slice(0, MAX_PLAYERS);
+          }
+        }
+
+        const existing = state.players.find((p) => p.id === playerId);
+        if (!existing && state.players.length >= MAX_PLAYERS) {
+          showPlayerNotice(`Комната заполнена (${MAX_PLAYERS}/${MAX_PLAYERS} игроков). Попросите ведущего освободить место.`, 'error');
+          showToast(`Комната заполнена (${MAX_PLAYERS}/${MAX_PLAYERS})`);
+          return;
+        }
+
+        hidePlayerNotice();
+        state.myPlayerId = playerId;
+        state.kickedIds = state.kickedIds.filter((x) => x !== playerId);
+        saveRecentName(cleanName);
+
+        $('tvRoomCode').textContent = cleanRoom;
+        $('lobbyRoomCode').textContent = cleanRoom;
+        $('activeRoomLabel').textContent = cleanRoom;
+        $('buzzerPlayerNameDisplay').textContent = cleanName;
+        $('player-join-panel').classList.add('hidden');
+        $('player-active-panel').classList.remove('hidden');
+
+        if (existing) {
+          existing.name = cleanName;
+          existing.online = true;
+          existing.lastSeen = Date.now();
+        } else {
+          state.players.push({ id: playerId, name: cleanName, score: 0, online: true, lastSeen: Date.now() });
+        }
+
+        if (roomChanged) subscribeToRoom(cleanRoom);
+        if (cached && cached.roomCode === cleanRoom) {
+          applyRemoteRoomState(Object.assign({}, cached, { players: state.players, kickedIds: state.kickedIds }));
+        }
+
+        try {
+          if (localChannel) localChannel.postMessage({ type: 'JOIN_LOCAL', room: cleanRoom, id: playerId, name: cleanName, online: true });
+        } catch {}
+        writeRoomToCloud({ players: state.players, kickedIds: state.kickedIds });
+        renderScoreboard();
+        renderPlayersModalList();
+        updatePlayerUI();
+      }
+
+      function renameCurrentPlayer(newName) {
+        const cleanName = (newName || '').trim().slice(0, 18);
+        if (!state.myPlayerId || !cleanName) { showToast('Введи новое имя!'); return; }
+        saveRecentName(cleanName);
+        const me = state.players.find((p) => p.id === state.myPlayerId);
+        if (me) { me.name = cleanName; me.online = true; me.lastSeen = Date.now(); }
+        else if (state.players.length < MAX_PLAYERS) {
+          state.players.push({ id: state.myPlayerId, name: cleanName, score: 0, online: true, lastSeen: Date.now() });
+        }
+        $('buzzerPlayerNameDisplay').textContent = cleanName;
+        $('liveRenameBox').classList.add('hidden');
+
+        try {
+          if (localChannel) localChannel.postMessage({ type: 'RENAME_LOCAL', room: state.roomCode, id: state.myPlayerId, name: cleanName });
+        } catch {}
+        writeRoomToCloud({ players: state.players });
+        renderScoreboard();
+        renderPlayersModalList();
+        updatePlayerUI();
+        showToast('Имя обновлено на ТВ!');
+      }
+
+      function updatePlayerUI() {
+        if (!state.myPlayerId) return;
+        const btn = $('bigBuzzerBtn');
+        const banner = $('buzzerStatusBanner');
+        const ansBox = $('remoteAnswerBox');
+        const scoreEl = $('buzzerPlayerScoreDisplay');
+        const qCard = $('playerQuestionCard');
+        const resCard = $('playerResultCard');
+
+        const me = state.players.find((p) => p.id === state.myPlayerId);
+        if (me && scoreEl) scoreEl.textContent = String(me.score);
+
+        if (state.currentQuestion && state.status !== 'idle') {
+          qCard.classList.remove('hidden');
+          $('playerQCategory').textContent = state.currentQuestion.category || 'Вопрос';
+          $('playerQPoints').textContent = String(state.currentQuestion.points || '');
+          $('playerQText').textContent = state.currentQuestion.q || '';
+        } else {
+          qCard.classList.add('hidden');
+        }
+
+        if (state.status === 'waiting_buzz') {
+          btn.disabled = false;
+          banner.textContent = '🔥 ВОПРОС ОТКРЫТ! ЖМИ!';
+          banner.className = 'py-2.5 px-4 rounded-xl bg-[#ff3b5c] text-white text-sm font-black animate-pulse';
+          ansBox.classList.add('hidden');
+          resCard.classList.add('hidden');
+        } else if (state.status === 'answering') {
+          if (state.activeResponderId === state.myPlayerId) {
+            btn.disabled = true;
+            banner.textContent = '🎉 Ты первый! Отвечай текстом или голосом.';
+            banner.className = 'py-2.5 px-4 rounded-xl bg-yellow-400 text-[#141b4d] text-sm font-black';
+            ansBox.classList.remove('hidden');
+            resCard.classList.add('hidden');
+          } else {
+            const winner = state.players.find((p) => p.id === state.activeResponderId);
+            btn.disabled = true;
+            banner.textContent = `Отвечает ${winner ? winner.name : 'другой игрок'}...`;
+            banner.className = 'py-2.5 px-4 rounded-xl bg-indigo-900/80 text-indigo-200 text-sm font-bold';
+            ansBox.classList.add('hidden');
+            resCard.classList.add('hidden');
+          }
+        } else if (state.status === 'result' && state.lastResult) {
+          btn.disabled = true;
+          banner.textContent = 'Ждём следующий вопрос...';
+          banner.className = 'py-2.5 px-4 rounded-xl bg-indigo-900/70 text-indigo-200 text-sm font-bold';
+          ansBox.classList.add('hidden');
+          resCard.classList.remove('hidden');
+          $('playerResultBadge').textContent = state.lastResult.is_correct
+            ? `✅ ${state.lastResult.playerName}: ВЕРНО (+${state.lastResult.points})`
+            : `❌ ${state.lastResult.playerName}: МИМО (−${state.lastResult.points})`;
+          $('playerResultBadge').className = state.lastResult.is_correct
+            ? 'text-xs font-black uppercase text-emerald-600'
+            : 'text-xs font-black uppercase text-rose-600';
+          $('playerResultJoke').textContent = state.lastResult.comment || '';
+        } else {
+          btn.disabled = true;
+          banner.textContent = 'Ждём вопрос на экране ТВ...';
+          banner.className = 'py-2.5 px-4 rounded-xl bg-indigo-900/70 text-indigo-200 text-sm font-bold';
+          ansBox.classList.add('hidden');
+          resCard.classList.add('hidden');
+        }
+      }
+
+      function renderQrSvg() {
+        const container = $('qrContainer');
+        const linkText = $('qrLinkText');
+        if (!container) return;
+
+        const base = window.location.href.split('?')[0];
+        const url = `${base}?mode=player&room=${encodeURIComponent(state.roomCode)}`;
+        if (linkText) linkText.textContent = url;
+        $('qrRoomCode').textContent = state.roomCode;
+
+        const matrixSize = 21;
+        const cell = 4;
+        const rects = [];
+        const isFinder = (r, c) =>
+          (r < 7 && c < 7) || (r < 7 && c >= matrixSize - 7) || (r >= matrixSize - 7 && c < 7);
+
+        let hash = 2166136261;
+        for (let i = 0; i < url.length; i++) {
+          hash ^= url.charCodeAt(i);
+          hash = Math.imul(hash, 16777619);
+        }
+
+        for (let r = 0; r < matrixSize; r++) {
+          for (let c = 0; c < matrixSize; c++) {
+            if (isFinder(r, c)) continue;
+            const bit = ((hash >>> ((r * 7 + c * 3) % 24)) ^ (r * 13 + c * 5)) & 1;
+            if (bit) rects.push(`<rect x="${8 + c * cell}" y="${8 + r * cell}" width="${cell}" height="${cell}" fill="#141b4d"/>`);
+          }
+        }
+
+        const finderBox = (x, y) => `
+          <rect x="${x}" y="${y}" width="28" height="28" rx="4" fill="#141b4d"/>
+          <rect x="${x + 4}" y="${y + 4}" width="20" height="20" rx="2" fill="#ffffff"/>
+          <rect x="${x + 8}" y="${y + 8}" width="12" height="12" rx="1" fill="#ff3b5c"/>
+        `;
+
+        container.innerHTML = `<svg viewBox="0 0 100 100" class="w-full h-full">
+          <rect x="0" y="0" width="100" height="100" rx="6" fill="#ffffff"/>
+          ${rects.join('')}
+          ${finderBox(8, 8)}
+          ${finderBox(64, 8)}
+          ${finderBox(8, 64)}
+        </svg>`;
+      }
+
+      function updateApiStatusUI() {
+        const hasKey = Boolean(state.settings.apiKey && state.settings.apiKey.startsWith('sk-'));
+        $('apiStatusDot').className = 'w-2 h-2 rounded-full ' + (hasKey ? 'bg-emerald-400' : 'bg-yellow-300 animate-pulse');
+        $('apiStatusText').textContent = hasKey ? 'DeepSeek API' : 'Демо ИИ';
+        $('lobbyToneLabel').textContent = state.settings.tone;
+      }
+
+      function selectTone(tone) {
+        state.settings.tone = tone;
+        document.querySelectorAll('.tone-btn').forEach((btn) => {
+          const active = btn.dataset.tone === tone;
+          btn.className = 'tone-btn py-2.5 rounded-xl font-bold text-sm border transition ' + (
+            active
+              ? 'bg-yellow-400 text-[#141b4d] border-yellow-400'
+              : 'bg-[#0b1033] text-indigo-200 border-white/15 hover:border-yellow-300'
+          );
+        });
+      }
+
+      function renderPlayersModalList() {
+        const list = $('playersListModal');
+        const countEl = $('modalPlayersCount');
+        if (countEl) countEl.textContent = String(state.players.length);
+        if (!list) return;
+
+        if (!state.players.length) {
+          list.innerHTML = `<div class="text-xs text-indigo-300 text-center py-4">Комната пуста (0/${MAX_PLAYERS}).</div>`;
+          return;
+        }
+
+        list.innerHTML = state.players.map((p, i) => `
+          <div class="flex items-center justify-between bg-[#0b1033] px-4 py-2.5 rounded-xl border border-white/10">
+            <div class="font-bold text-sm truncate pr-2"><span class="text-indigo-400 mr-2">#${i + 1}</span>${p.name} <span class="text-yellow-300 ml-2">${p.score}</span></div>
+            <button type="button" data-rm-player="${p.id}" class="text-rose-400 hover:text-rose-300 text-xs font-bold shrink-0">✕ Удалить</button>
+          </div>
+        `).join('');
+      }
+
+      function generateRoomCode() {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let code = '';
+        for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+        state.roomCode = code;
+        state.kickedIds = [];
+        $('tvRoomCode').textContent = code;
+        $('lobbyRoomCode').textContent = code;
+        $('playerRoomInput').value = code;
+        subscribeToRoom(code);
+        writeRoomToCloud();
+        showToast('Новый код комнаты: ' + code);
+      }
+
+      function bindEvents() {
+        on('dismissErrorBtn', 'click', () => $('errorBanner')?.classList.add('hidden'));
+        on('logoBtn', 'click', () => switchScreen('lobby'));
+        on('goTvBtn', 'click', () => switchScreen('tv'));
+        on('goPlayerBtn', 'click', () => switchScreen('player'));
+        on('tvToPlayerBtn', 'click', () => switchScreen('player'));
+        on('finaleBackBtn', 'click', () => switchScreen('tv'));
+        on('finaleResetBtn', 'click', resetGame);
+        on('resetGameBtn', 'click', resetGame);
+        on('showFinaleBtn', 'click', showFinale);
+        on('changeRoomBtn', 'click', generateRoomCode);
+        on('clearAllPlayersBtn', 'click', () => clearAllPlayers(false));
+
+        on('muteBtn', 'click', () => {
+          state.muted = !state.muted;
+          $('muteIcon').textContent = state.muted ? '🔇' : '🔊';
+          if (state.muted) { stopAllSpeech(); updateMusicGain(true); }
+          else if (state.settings.musicEnabled) startBackgroundMusic();
+          else updateMusicGain(false);
+          syncMusicControlsUI();
+          showToast(state.muted ? 'Звук и музыка выключены' : 'Звук включён');
+        });
+
+        on('musicToggleBtn', 'click', toggleMusicEnabled);
+        on('settingsMusicToggleBtn', 'click', toggleMusicEnabled);
+        on('musicVolumeSlider', 'input', (e) => setMusicVolume(e.target.value));
+        on('settingsMusicSlider', 'input', (e) => setMusicVolume(e.target.value));
+
+        on('openSettingsBtn', 'click', () => {
+          refreshVoiceList();
+          $('apiKeyInput').value = state.settings.apiKey || '';
+          $('ttsUrlInput').value = state.settings.ttsUrl || '';
+          if ($('voiceSelect')) $('voiceSelect').value = state.settings.voiceURI || '';
+          syncMusicControlsUI();
+          selectTone(state.settings.tone || 'Без мата');
+          $('settingsModal').classList.remove('hidden');
+        });
+        on('apiStatusBadge', 'click', () => $('openSettingsBtn')?.click());
+        on('closeSettingsBtn', 'click', () => $('settingsModal').classList.add('hidden'));
+        on('testVoiceBtn', 'click', () => {
+          state.settings.voiceURI = $('voiceSelect')?.value || '';
+          state.settings.ttsUrl = ($('ttsUrlInput')?.value || '').trim();
+          speakText('Привет! Это Валера. Голос проверен, погнали играть!', { replace: true, chimeBefore: true });
+        });
+        on('clearApiKeyBtn', 'click', () => {
+          state.settings.apiKey = '';
+          $('apiKeyInput').value = '';
+          safeSetStorage('bryak_settings', state.settings);
+          updateApiStatusUI();
+          showToast('Ключ сброшен — включён демо-режим.');
+        });
+        on('saveSettingsBtn', 'click', () => {
+          state.settings.apiKey = ($('apiKeyInput').value || '').trim();
+          state.settings.ttsUrl = ($('ttsUrlInput')?.value || '').trim();
+          state.settings.voiceURI = $('voiceSelect')?.value || '';
+          safeSetStorage('bryak_settings', state.settings);
+          updateApiStatusUI();
+          syncMusicControlsUI();
+          updateMusicGain(false);
+          $('settingsModal').classList.add('hidden');
+          showToast(state.settings.apiKey ? '✅ Настройки и DeepSeek API сохранены!' : 'Настройки сохранены');
+        });
+        document.querySelectorAll('.tone-btn').forEach((btn) => {
+          btn.addEventListener('click', () => selectTone(btn.dataset.tone));
+        });
+
+        // Делегирование для динамических кнопок табло, модалок и недавних имён
+        document.addEventListener('click', (e) => {
+          const target = e.target.closest('button');
+          if (!target) return;
+
+          if (target.matches('button[data-cat][data-q]')) {
+            openQuestion(Number(target.dataset.cat), Number(target.dataset.q));
+          } else if (target.matches('button[data-kick-tv]')) {
+            kickPlayer(target.dataset.kickTv);
+          } else if (target.matches('button[data-score-delta]')) {
+            adjustPlayerScore(target.dataset.playerId, Number(target.dataset.scoreDelta));
+          } else if (target.matches('button[data-sim-buzz]')) {
+            const modal = $('questionModal');
+            if (modal && !modal.classList.contains('hidden') && !state.activeResponderId) {
+              handleLocalBuzz(target.dataset.simBuzz);
+            } else {
+              showToast('Сначала выбери вопрос на табло!');
+            }
+          } else if (target.matches('button[data-pick]')) {
+            handleLocalBuzz(target.dataset.pick);
+          } else if (target.matches('button[data-rm-player]')) {
+            kickPlayer(target.dataset.rmPlayer);
+          } else if (target.matches('button[data-recent-name]')) {
+            const input = $('playerNameInput');
+            if (input) { input.value = target.dataset.recentName || ''; input.focus(); }
+          }
+        });
+
+        on('closeQuestionBtn', 'click', closeQuestionModal);
+        on('repeatQuestionBtn', 'click', () => {
+          if (state.currentQuestion) {
+            speakText(`${state.currentQuestion.category}, за ${state.currentQuestion.points}. ${state.currentQuestion.q}`, { replace: true });
+          }
+        });
+        on('tvMicBtn', 'click', () => startSpeechRecognition('answerInput'));
+        on('checkAnswerBtn', 'click', submitAnswerFromTV);
+        on('manualCorrectBtn', 'click', () => applyManualScore(true));
+        on('manualWrongBtn', 'click', () => applyManualScore(false));
+        on('resetBuzzerBtn', 'click', resetBuzzerPhase);
+        on('tryAnotherBtn', 'click', resetBuzzerPhase);
+        on('finishQuestionBtn', 'click', finishQuestion);
+
+        on('customJoinBtn', 'click', () => {
+          const name = ($('playerNameInput').value || '').trim();
+          if (!name) { showToast('Впиши своё имя!'); return; }
+          joinAsPlayer(state.myClientId, name, $('playerRoomInput').value);
+        });
+        on('editMyNameBtn', 'click', () => {
+          const me = state.players.find((p) => p.id === state.myPlayerId);
+          $('liveRenameInput').value = me ? me.name : ($('buzzerPlayerNameDisplay').textContent || '');
+          $('liveRenameBox').classList.remove('hidden');
+          $('liveRenameInput').focus();
+        });
+        on('saveLiveNameBtn', 'click', () => renameCurrentPlayer($('liveRenameInput').value));
+        on('cancelLiveNameBtn', 'click', () => $('liveRenameBox').classList.add('hidden'));
+        on('bigBuzzerBtn', 'click', () => { if (state.myPlayerId) pressBuzzer(state.myPlayerId); });
+        on('remoteMicBtn', 'click', () => startSpeechRecognition('remoteAnswerInput'));
+        on('submitRemoteAnswerBtn', 'click', async () => {
+          const ans = ($('remoteAnswerInput').value || '').trim();
+          if (!ans) return;
+          const ts = Date.now();
+          $('remoteAnswerInput').value = '';
+          $('remoteAnswerBox').classList.add('hidden');
+          showToast('Ответ отправлен на экран ТВ!');
+          try {
+            if (localChannel) localChannel.postMessage({ type: 'ANSWER_LOCAL', room: state.roomCode, playerId: state.myPlayerId, answer: ans, ts });
+          } catch {}
+          await writeRoomToCloud({ remoteAnswer: { playerId: state.myPlayerId, text: ans, ts } });
+        });
+        on('leavePlayerBtn', 'click', () => {
+          state.myPlayerId = null;
+          hidePlayerNotice();
+          $('player-join-panel').classList.remove('hidden');
+          $('player-active-panel').classList.add('hidden');
+        });
+
+        on('openPlayersBtn', 'click', () => {
+          renderPlayersModalList();
+          $('playersModal').classList.remove('hidden');
+        });
+        on('closePlayersBtn', 'click', () => $('playersModal').classList.add('hidden'));
+        on('addPlayerBtn', 'click', () => {
+          if (state.players.length >= MAX_PLAYERS) { showToast(`Максимум ${MAX_PLAYERS} игроков в комнате!`); return; }
+          const name = ($('newPlayerName').value || '').trim();
+          if (!name) return;
+          const newId = 'p_' + Date.now();
+          state.kickedIds = state.kickedIds.filter((x) => x !== newId);
+          state.players.push({ id: newId, name, score: 0, online: true, lastSeen: Date.now() });
+          $('newPlayerName').value = '';
+          renderPlayersModalList();
+          renderScoreboard();
+          writeRoomToCloud({ players: state.players, kickedIds: state.kickedIds });
+        });
+
+        on('openQrBtn', 'click', () => {
+          renderQrSvg();
+          $('qrModal').classList.remove('hidden');
+        });
+        on('closeQrBtn', 'click', () => $('qrModal').classList.add('hidden'));
+        on('copyQrLinkBtn', 'click', () => {
+          const text = $('qrLinkText').textContent || '';
+          try {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('Ссылка скопирована!');
+          } catch {
+            showToast('Скопируй ссылку вручную.');
+          }
+        });
+
+        document.addEventListener('keydown', (e) => {
+          const modal = $('questionModal');
+          if (modal && !modal.classList.contains('hidden') && !state.activeResponderId && e.key >= '1' && e.key <= String(MAX_PLAYERS)) {
+            const idx = parseInt(e.key, 10) - 1;
+            if (state.players[idx]) handleLocalBuzz(state.players[idx].id);
+          }
+          if (e.key === 'Enter' && document.activeElement?.id === 'answerInput') submitAnswerFromTV();
+          if (e.key === 'Enter' && document.activeElement?.id === 'remoteAnswerInput') $('submitRemoteAnswerBtn')?.click();
+        });
+
+        window.addEventListener('storage', (ev) => {
+          if (ev.key === 'bryak_room_state_' + state.roomCode && ev.newValue) {
+            try { applyRemoteRoomState(JSON.parse(ev.newValue)); } catch {}
+          }
+        });
+
+        window.addEventListener('resize', renderGarland);
+      }
+
+      async function tryInitOptionalFirebase() {
+        try {
+          if (typeof __firebase_config === 'undefined' || !__firebase_config) return;
+          const appMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
+          const authMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js');
+          const fsMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+          const appId = typeof __app_id !== 'undefined' ? __app_id : 'bryak-family-quiz';
+          const app = appMod.initializeApp(JSON.parse(__firebase_config));
+          const auth = authMod.getAuth(app);
+          const db = fsMod.getFirestore(app);
+          const cred = (typeof __initial_auth_token !== 'undefined' && __initial_auth_token)
+            ? await authMod.signInWithCustomToken(auth, __initial_auth_token)
+            : await authMod.signInAnonymously(auth);
+          if (!cred?.user) return;
+          let unsub = null;
+          const getRef = (code) => fsMod.doc(db, 'artifacts', appId, 'public', 'data', 'rooms', code);
+          fbBridge = {
+            subscribe(code, cb) {
+              if (unsub) { try { unsub(); } catch {} }
+              unsub = fsMod.onSnapshot(getRef(code), (snap) => { if (snap.exists()) cb(snap.data()); });
+            },
+            write(code, payload) {
+              return fsMod.setDoc(getRef(code), payload, { merge: true });
+            },
+            buzz(code, playerId) {
+              return fsMod.runTransaction(db, async (tx) => {
+                const ref = getRef(code);
+                const snap = await tx.get(ref);
+                if (!snap.exists()) return false;
+                const d = snap.data();
+                if (d.status !== 'waiting_buzz' || d.activeResponderId) return true;
+                tx.update(ref, { status: 'answering', activeResponderId: playerId, updatedAt: Date.now() });
+                return true;
+              });
+            }
+          };
+          setSyncBadge(true, 'Онлайн (Firebase)');
+          fbBridge.subscribe(state.roomCode, applyRemoteRoomState);
+        } catch {
+          setSyncBadge(false, 'Локально');
+        }
+      }
+
+      document.addEventListener('DOMContentLoaded', () => {
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const roomParam = (params.get('room') || '').toUpperCase().trim().slice(0, 8);
+          const modeParam = params.get('mode');
+          if (roomParam) {
+            state.roomCode = roomParam;
+            $('tvRoomCode').textContent = roomParam;
+            $('lobbyRoomCode').textContent = roomParam;
+            $('playerRoomInput').value = roomParam;
+          }
+
+          renderGarland();
+          renderRecentNames();
+          updateApiStatusUI();
+          syncMusicControlsUI();
+          bindEvents();
+          renderBoard();
+          renderScoreboard();
+          setSyncBadge(false, 'Локально');
+
+          if (modeParam === 'tv') switchScreen('tv');
+          else if (modeParam === 'player') switchScreen('player');
+
+          if ('speechSynthesis' in window) {
+            refreshVoiceList();
+            window.speechSynthesis.onvoiceschanged = refreshVoiceList;
+          }
+
+          document.addEventListener('pointerdown', () => {
+            if (!state.muted && state.settings.musicEnabled) startBackgroundMusic();
+          }, { once: true });
+
+          subscribeToRoom(state.roomCode);
+          tryInitOptionalFirebase();
+        } catch (err) {
+          showError(err?.message || err);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

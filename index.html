@@ -148,16 +148,13 @@
 </head>
 <body class="flex flex-col min-h-screen">
 
-  <!-- Баннер последней ошибки (появляется только при исключении) -->
   <div id="errorBanner" class="hidden w-full bg-rose-700/95 text-white px-4 py-2 text-xs sm:text-sm font-bold flex items-center justify-between gap-3 z-50">
     <span id="errorBannerText" class="truncate">Ошибка приложения</span>
     <button id="dismissErrorBtn" type="button" class="px-2.5 py-0.5 rounded bg-black/30 hover:bg-black/50 text-xs shrink-0">Скрыть</button>
   </div>
 
-  <!-- Гирлянда -->
   <div id="garland" class="garland w-full select-none pointer-events-none"></div>
 
-  <!-- Шапка -->
   <header class="w-full max-w-7xl mx-auto px-4 sm:px-6 pt-2 pb-4 flex flex-wrap items-center justify-between gap-3">
     <button id="logoBtn" type="button" class="flex items-center gap-3 group focus:outline-none">
       <div class="w-11 h-11 sm:w-12 sm:h-12 valera-idle">
@@ -189,7 +186,7 @@
     <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
       <div id="syncBadge" class="px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 bg-indigo-900/80 border border-white/15 text-indigo-100">
         <span id="syncDot" class="w-2 h-2 rounded-full bg-yellow-300 animate-pulse"></span>
-        <span id="syncText">Локально</span>
+        <span id="syncText">Подключение...</span>
       </div>
 
       <button id="apiStatusBadge" type="button" class="px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 border transition bg-indigo-900/70 border-indigo-400/40 hover:border-yellow-300 text-indigo-100">
@@ -213,7 +210,6 @@
   </header>
 
   <main class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 pb-10">
-
     <!-- ЛОББИ -->
     <section id="screen-lobby" class="py-6 sm:py-10">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
@@ -385,7 +381,7 @@
 
           <div class="space-y-2.5 text-left">
             <label class="block text-[11px] uppercase tracking-wider text-indigo-300 font-bold text-center">Твоё имя</label>
-            <input id="playerNameInput" type="text" maxlength="18" placeholder="Например: Артём, Катя, Макс..." class="w-full px-4 py-3 rounded-xl bg-[#0b1033] border border-indigo-400/40 focus:border-yellow-300 outline-none text-center font-bold text-white" />
+            <input id="playerNameInput" type="text" maxlength="18" placeholder="Например: Аня, Олег, Глеб..." class="w-full px-4 py-3 rounded-xl bg-[#0b1033] border border-indigo-400/40 focus:border-yellow-300 outline-none text-center font-bold text-white" />
 
             <div id="recentNamesWrap" class="hidden space-y-1.5 pt-1">
               <div class="text-[11px] text-indigo-300 font-semibold text-center">Недавние имена:</div>
@@ -655,14 +651,22 @@
     </div>
   </div>
 
-  <!-- TOAST -->
   <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-[#ffd43b] text-[#141b4d] font-display font-extrabold px-5 py-3 rounded-2xl shadow-2xl text-sm sm:text-base"></div>
 
-  <!-- Опциональный Firebase (мягкий динамический импорт без блокировки основного скрипта) -->
   <script>
     (function () {
       const MAX_PLAYERS = 5;
       const RECENT_NAMES_KEY = 'bryak_recent_names_v1';
+      const FIREBASE_CONFIG = {
+        apiKey: 'AIzaSyBrkGHy18RKR84_b_2Yyjqvso33a3HP5tI',
+        authDomain: 'bryakxlebyzek.firebaseapp.com',
+        databaseURL: 'https://bryakxlebyzek-default-rtdb.europe-west1.firebasedatabase.app',
+        projectId: 'bryakxlebyzek',
+        storageBucket: 'bryakxlebyzek.firebasestorage.app',
+        messagingSenderId: '567905143789',
+        appId: '1:567905143789:web:e61ca1f1a874c8138475e4',
+        measurementId: 'G-71YBLHQY56'
+      };
 
       const $ = (id) => document.getElementById(id);
       const on = (id, ev, fn) => {
@@ -809,6 +813,7 @@
         myClientId: 'client_' + Math.random().toString(36).slice(2, 10),
         currentScreen: 'lobby',
         lastRemoteAnswerTs: 0,
+        lastAppliedUpdatedAt: 0,
         settings: Object.assign(
           {
             apiKey: '',
@@ -838,7 +843,7 @@
         if (label) label.textContent = text;
       }
 
-      // ---- АУДИО: ТИХАЯ НОВОГОДНЯЯ МУЗЫКА + ГОЛОС ВАЛЕРЫ ----
+      // ---- АУДИО ----
       let audioCtx = null;
       let musicMasterGain = null;
       let musicTimer = null;
@@ -878,7 +883,7 @@
       function getTargetMusicGain() {
         if (state.muted || !state.settings.musicEnabled) return 0.0001;
         const vol = Math.max(0, Math.min(1, Number(state.settings.musicVolume ?? 0.35)));
-        const baseGain = 0.008 + vol * 0.025; // ~0.008..0.033 (очень тихо)
+        const baseGain = 0.008 + vol * 0.025;
         return isDuckingMusic ? Math.max(0.003, baseGain * 0.25) : baseGain;
       }
 
@@ -1248,6 +1253,7 @@
 
       async function writeRoomToCloud(partial) {
         const payload = buildRoomPayload();
+        state.lastAppliedUpdatedAt = payload.updatedAt;
         try {
           if (localChannel) localChannel.postMessage({ type: 'STATE_SYNC', room: state.roomCode, payload });
         } catch {}
@@ -1257,8 +1263,11 @@
 
         if (fbBridge && typeof fbBridge.write === 'function') {
           try {
-            await fbBridge.write(state.roomCode, Object.assign({}, partial || payload, { updatedAt: Date.now() }));
-          } catch {}
+            const merged = Object.assign({}, payload, partial || {}, { updatedAt: payload.updatedAt });
+            await fbBridge.write(state.roomCode, merged);
+          } catch (err) {
+            showToast('Firebase: ошибка записи');
+          }
         }
       }
 
@@ -1291,14 +1300,17 @@
 
       function applyRemoteRoomState(data) {
         if (!data) return;
-        if (Array.isArray(data.kickedIds)) state.kickedIds = data.kickedIds.slice(-50);
+        if (typeof data.updatedAt === 'number' && data.updatedAt < state.lastAppliedUpdatedAt - 500) return;
+        if (typeof data.updatedAt === 'number') state.lastAppliedUpdatedAt = data.updatedAt;
+
+        state.kickedIds = Array.isArray(data.kickedIds) ? data.kickedIds.slice(-50) : [];
         if (typeof data.clearedAt === 'number' && data.clearedAt > state.clearedAt) state.clearedAt = data.clearedAt;
-        if (Array.isArray(data.players)) state.players = data.players.slice(0, MAX_PLAYERS);
-        if (Array.isArray(data.usedQuestions)) state.usedQuestions = data.usedQuestions;
+        state.players = Array.isArray(data.players) ? data.players.slice(0, MAX_PLAYERS) : [];
+        state.usedQuestions = Array.isArray(data.usedQuestions) ? data.usedQuestions : [];
         if (data.status) state.status = data.status;
-        if ('currentQuestion' in data) state.currentQuestion = data.currentQuestion;
-        if ('activeResponderId' in data) state.activeResponderId = data.activeResponderId;
-        if ('lastResult' in data) state.lastResult = data.lastResult;
+        state.currentQuestion = data.currentQuestion || null;
+        state.activeResponderId = data.activeResponderId || null;
+        state.lastResult = data.lastResult || null;
         if (data.lastJoke) state.lastJoke = data.lastJoke;
 
         if (state.activeResponderId && !state.players.some((p) => p.id === state.activeResponderId)) {
@@ -1320,6 +1332,11 @@
           renderPlayersModalList();
           const modal = $('questionModal');
           if (modal && !modal.classList.contains('hidden')) {
+            if (state.currentQuestion) {
+              $('qCategory').textContent = state.currentQuestion.category || 'Вопрос';
+              $('qPoints').textContent = String(state.currentQuestion.points || '');
+              $('qText').textContent = state.currentQuestion.q || '';
+            }
             renderQuestionBuzzerButtons();
             if (state.status === 'answering' && state.activeResponderId) {
               const responder = state.players.find((p) => p.id === state.activeResponderId);
@@ -1634,7 +1651,7 @@
         const now = Date.now();
         el.innerHTML = state.players.map((p, idx) => {
           const active = state.activeResponderId === p.id;
-          const isOnline = p.online !== false && (!p.lastSeen || now - p.lastSeen < 120000);
+          const isOnline = p.online !== false && (!p.lastSeen || now - p.lastSeen < 180000);
           const statusLabel = active
             ? '<span class="text-yellow-300 font-black">🎤 Отвечает</span>'
             : (isOnline ? '<span class="text-emerald-400 font-bold">● В сети</span>' : '<span class="text-indigo-400">○ Офлайн</span>');
@@ -2156,10 +2173,19 @@
         let code = '';
         for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
         state.roomCode = code;
+        state.players = [];
         state.kickedIds = [];
+        state.usedQuestions = [];
+        state.status = 'idle';
+        state.currentQuestion = null;
+        state.activeResponderId = null;
+        state.lastResult = null;
+        state.lastAppliedUpdatedAt = 0;
         $('tvRoomCode').textContent = code;
         $('lobbyRoomCode').textContent = code;
         $('playerRoomInput').value = code;
+        renderBoard();
+        renderScoreboard();
         subscribeToRoom(code);
         writeRoomToCloud();
         showToast('Новый код комнаты: ' + code);
@@ -2218,7 +2244,7 @@
         });
         on('saveSettingsBtn', 'click', () => {
           state.settings.apiKey = ($('apiKeyInput').value || '').trim();
-          state.settings.ttsUrl = ($('ttsUrlInput')?.value || '').trim();
+          state.settings.ttsUrl = ($('ttsUrlInput').value || '').trim();
           state.settings.voiceURI = $('voiceSelect')?.value || '';
           safeSetStorage('bryak_settings', state.settings);
           updateApiStatusUI();
@@ -2231,7 +2257,6 @@
           btn.addEventListener('click', () => selectTone(btn.dataset.tone));
         });
 
-        // Делегирование для динамических кнопок табло, модалок и недавних имён
         document.addEventListener('click', (e) => {
           const target = e.target.closest('button');
           if (!target) return;
@@ -2364,46 +2389,74 @@
         window.addEventListener('resize', renderGarland);
       }
 
-      async function tryInitOptionalFirebase() {
+      async function initFirebaseRealtime() {
         try {
-          if (typeof __firebase_config === 'undefined' || !__firebase_config) return;
-          const appMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
-          const authMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js');
-          const fsMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
-          const appId = typeof __app_id !== 'undefined' ? __app_id : 'bryak-family-quiz';
-          const app = appMod.initializeApp(JSON.parse(__firebase_config));
-          const auth = authMod.getAuth(app);
-          const db = fsMod.getFirestore(app);
-          const cred = (typeof __initial_auth_token !== 'undefined' && __initial_auth_token)
-            ? await authMod.signInWithCustomToken(auth, __initial_auth_token)
-            : await authMod.signInAnonymously(auth);
-          if (!cred?.user) return;
-          let unsub = null;
-          const getRef = (code) => fsMod.doc(db, 'artifacts', appId, 'public', 'data', 'rooms', code);
+          const [appMod, dbMod] = await Promise.all([
+            import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js'),
+            import('https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js')
+          ]);
+
+          const app = appMod.initializeApp(FIREBASE_CONFIG);
+          const db = dbMod.getDatabase(app);
+
+          let currentUnsub = null;
+          let currentCode = null;
+          let connectedRefUnsub = null;
+
+          const getRoomRef = (code) => dbMod.ref(db, 'rooms/' + String(code || 'NEWY').toUpperCase());
+
           fbBridge = {
             subscribe(code, cb) {
-              if (unsub) { try { unsub(); } catch {} }
-              unsub = fsMod.onSnapshot(getRef(code), (snap) => { if (snap.exists()) cb(snap.data()); });
+              const clean = String(code || 'NEWY').toUpperCase();
+              if (currentUnsub && currentCode === clean) return;
+              if (currentUnsub) {
+                try { currentUnsub(); } catch {}
+                currentUnsub = null;
+              }
+              currentCode = clean;
+              const roomRef = getRoomRef(clean);
+              currentUnsub = dbMod.onValue(
+                roomRef,
+                (snap) => {
+                  const val = snap.val();
+                  if (val) cb(val);
+                },
+                (err) => {
+                  setSyncBadge(false, 'Ошибка Firebase');
+                  showError('Firebase Realtime DB: ' + (err?.message || err));
+                }
+              );
             },
             write(code, payload) {
-              return fsMod.setDoc(getRef(code), payload, { merge: true });
+              return dbMod.set(getRoomRef(code), payload);
             },
             buzz(code, playerId) {
-              return fsMod.runTransaction(db, async (tx) => {
-                const ref = getRef(code);
-                const snap = await tx.get(ref);
-                if (!snap.exists()) return false;
-                const d = snap.data();
-                if (d.status !== 'waiting_buzz' || d.activeResponderId) return true;
-                tx.update(ref, { status: 'answering', activeResponderId: playerId, updatedAt: Date.now() });
-                return true;
-              });
+              return dbMod.runTransaction(getRoomRef(code), (curr) => {
+                if (!curr) return curr;
+                if (curr.status !== 'waiting_buzz' || curr.activeResponderId) return curr;
+                return Object.assign({}, curr, {
+                  status: 'answering',
+                  activeResponderId: playerId,
+                  updatedAt: Date.now()
+                });
+              }).then((res) => Boolean(res?.committed));
             }
           };
-          setSyncBadge(true, 'Онлайн (Firebase)');
+
+          const connRef = dbMod.ref(db, '.info/connected');
+          connectedRefUnsub = dbMod.onValue(connRef, (snap) => {
+            const isConn = Boolean(snap.val());
+            setSyncBadge(isConn, isConn ? 'Онлайн (Firebase)' : 'Связь...');
+          });
+
           fbBridge.subscribe(state.roomCode, applyRemoteRoomState);
-        } catch {
+          window.addEventListener('beforeunload', () => {
+            try { if (currentUnsub) currentUnsub(); } catch {}
+            try { if (connectedRefUnsub) connectedRefUnsub(); } catch {}
+          });
+        } catch (err) {
           setSyncBadge(false, 'Локально');
+          showError('Не удалось загрузить Firebase SDK: ' + (err?.message || err));
         }
       }
 
@@ -2426,7 +2479,7 @@
           bindEvents();
           renderBoard();
           renderScoreboard();
-          setSyncBadge(false, 'Локально');
+          setSyncBadge(false, 'Подключение...');
 
           if (modeParam === 'tv') switchScreen('tv');
           else if (modeParam === 'player') switchScreen('player');
@@ -2441,7 +2494,7 @@
           }, { once: true });
 
           subscribeToRoom(state.roomCode);
-          tryInitOptionalFirebase();
+          initFirebaseRealtime();
         } catch (err) {
           showError(err?.message || err);
         }

@@ -103,6 +103,10 @@
       background: linear-gradient(180deg, #ff5d78 0%, #e02448 100%);
       box-shadow: 0 12px 0 #8f112a, 0 20px 36px rgba(255, 59, 92, 0.45);
       transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-user-select: none;
+      user-select: none;
     }
     .buzzer-btn:hover:not(:disabled) { filter: brightness(1.08); }
     .buzzer-btn:active:not(:disabled) {
@@ -287,15 +291,15 @@
             </div>
             <div class="grid grid-cols-3 gap-3">
               <div class="bg-[#0b1033] rounded-2xl p-3 text-center border border-white/10">
-                <div class="text-xs font-bold mb-1.5 text-pink-300">Игрок 1</div>
+                <div class="text-xs font-bold mb-1.5 text-pink-300">Аня</div>
                 <div class="py-2 rounded-xl bg-[#4d3942] text-white/70 font-display font-black text-sm">Жми!</div>
               </div>
               <div class="bg-[#0b1033] rounded-2xl p-3 text-center border border-white/10">
-                <div class="text-xs font-bold mb-1.5 text-sky-300">Игрок 2</div>
+                <div class="text-xs font-bold mb-1.5 text-sky-300">Олег</div>
                 <div class="py-2 rounded-xl bg-[#4d3942] text-white/70 font-display font-black text-sm">Жми!</div>
               </div>
               <div class="bg-[#0b1033] rounded-2xl p-3 text-center border border-white/10">
-                <div class="text-xs font-bold mb-1.5 text-emerald-300">Игрок 3</div>
+                <div class="text-xs font-bold mb-1.5 text-emerald-300">Глеб</div>
                 <div class="py-2 rounded-xl bg-[#4d3942] text-white/70 font-display font-black text-sm">Жми!</div>
               </div>
             </div>
@@ -843,7 +847,6 @@
         if (label) label.textContent = text;
       }
 
-      // ---- АУДИО ----
       let audioCtx = null;
       let musicMasterGain = null;
       let musicTimer = null;
@@ -1205,7 +1208,6 @@
         drainSpeechQueue();
       }
 
-      // ---- ИМЕНА И СИНХРОНИЗАЦИЯ ----
       function loadRecentNames() {
         const list = safeGetStorage(RECENT_NAMES_KEY, []);
         return Array.isArray(list) ? list.filter((x) => typeof x === 'string' && x.trim()) : [];
@@ -1239,7 +1241,6 @@
         return {
           roomCode: state.roomCode,
           status: state.status,
-          players: state.players.slice(0, MAX_PLAYERS),
           kickedIds: state.kickedIds.slice(-50),
           clearedAt: state.clearedAt,
           usedQuestions: state.usedQuestions,
@@ -1251,23 +1252,66 @@
         };
       }
 
-      async function writeRoomToCloud(partial) {
+      let pendingCloudTimer = null;
+      let pendingCloudPartial = null;
+      let buzzLock = false;
+      let heartbeatTimer = null;
+      let pollTimer = null;
+
+      function normalizePlayersList(rawPlayers) {
+        const now = Date.now();
+        const kickedSet = new Set(state.kickedIds || []);
+        const list = Array.isArray(rawPlayers)
+          ? rawPlayers
+          : (rawPlayers && typeof rawPlayers === 'object' ? Object.values(rawPlayers) : []);
+
+        return list
+          .filter((p) => p && p.id && !kickedSet.has(p.id))
+          .filter((p) => !(state.clearedAt && p.joinedAt && p.joinedAt < state.clearedAt && !p.rejoinedAfterClear))
+          .sort((a, b) => (a.joinedAt || a.lastSeen || 0) - (b.joinedAt || b.lastSeen || 0))
+          .slice(0, MAX_PLAYERS)
+          .map((p) => ({
+            id: String(p.id),
+            name: String(p.name || 'Игрок').trim().slice(0, 18),
+            score: Number(p.score || 0),
+            online: p.online !== false && (!p.lastSeen || now - p.lastSeen < 180000),
+            lastSeen: Number(p.lastSeen || now),
+            joinedAt: Number(p.joinedAt || p.lastSeen || now)
+          }));
+      }
+
+      async function writeRoomToCloud(partial, immediate = false) {
         const payload = buildRoomPayload();
         state.lastAppliedUpdatedAt = payload.updatedAt;
+        const fullSnapshot = Object.assign({}, payload, { players: state.players }, partial || {}, { updatedAt: payload.updatedAt });
+
         try {
-          if (localChannel) localChannel.postMessage({ type: 'STATE_SYNC', room: state.roomCode, payload });
+          if (localChannel) localChannel.postMessage({ type: 'STATE_SYNC', room: state.roomCode, payload: fullSnapshot });
         } catch {}
         try {
-          window.localStorage.setItem('bryak_room_state_' + state.roomCode, JSON.stringify(payload));
+          window.localStorage.setItem('bryak_room_state_' + state.roomCode, JSON.stringify(fullSnapshot));
         } catch {}
 
-        if (fbBridge && typeof fbBridge.write === 'function') {
+        if (!fbBridge || typeof fbBridge.writeMeta !== 'function') return;
+
+        pendingCloudPartial = Object.assign({}, pendingCloudPartial || {}, partial || {});
+        const flush = async () => {
+          clearTimeout(pendingCloudTimer);
+          pendingCloudTimer = null;
+          const patch = Object.assign({}, payload, pendingCloudPartial || {}, { updatedAt: Date.now() });
+          delete patch.players;
+          pendingCloudPartial = null;
           try {
-            const merged = Object.assign({}, payload, partial || {}, { updatedAt: payload.updatedAt });
-            await fbBridge.write(state.roomCode, merged);
-          } catch (err) {
-            showToast('Firebase: ошибка записи');
+            await fbBridge.writeMeta(state.roomCode, patch);
+          } catch {
+            // тихо не спамим тостами при фоновых апдейтах
           }
+        };
+
+        if (immediate) {
+          await flush();
+        } else if (!pendingCloudTimer) {
+          pendingCloudTimer = setTimeout(flush, 90);
         }
       }
 
@@ -1300,18 +1344,30 @@
 
       function applyRemoteRoomState(data) {
         if (!data) return;
-        if (typeof data.updatedAt === 'number' && data.updatedAt < state.lastAppliedUpdatedAt - 500) return;
-        if (typeof data.updatedAt === 'number') state.lastAppliedUpdatedAt = data.updatedAt;
 
-        state.kickedIds = Array.isArray(data.kickedIds) ? data.kickedIds.slice(-50) : [];
-        if (typeof data.clearedAt === 'number' && data.clearedAt > state.clearedAt) state.clearedAt = data.clearedAt;
-        state.players = Array.isArray(data.players) ? data.players.slice(0, MAX_PLAYERS) : [];
-        state.usedQuestions = Array.isArray(data.usedQuestions) ? data.usedQuestions : [];
-        if (data.status) state.status = data.status;
-        state.currentQuestion = data.currentQuestion || null;
-        state.activeResponderId = data.activeResponderId || null;
-        state.lastResult = data.lastResult || null;
-        if (data.lastJoke) state.lastJoke = data.lastJoke;
+        if (Array.isArray(data.kickedIds)) {
+          state.kickedIds = Array.from(new Set([...state.kickedIds, ...data.kickedIds])).slice(-50);
+        }
+        if (typeof data.clearedAt === 'number' && data.clearedAt > state.clearedAt) {
+          state.clearedAt = data.clearedAt;
+        }
+
+        if (Object.prototype.hasOwnProperty.call(data, 'playersMap')) {
+          state.players = normalizePlayersList(Object.values(data.playersMap || {}));
+        } else if (Array.isArray(data.players)) {
+          state.players = normalizePlayersList(data.players);
+        }
+
+        const isMetaNewer = typeof data.updatedAt !== 'number' || data.updatedAt >= state.lastAppliedUpdatedAt - 1500;
+        if (isMetaNewer) {
+          if (typeof data.updatedAt === 'number') state.lastAppliedUpdatedAt = data.updatedAt;
+          if (Array.isArray(data.usedQuestions)) state.usedQuestions = data.usedQuestions;
+          if (data.status) state.status = data.status;
+          if (Object.prototype.hasOwnProperty.call(data, 'currentQuestion')) state.currentQuestion = data.currentQuestion || null;
+          if (Object.prototype.hasOwnProperty.call(data, 'activeResponderId')) state.activeResponderId = data.activeResponderId || null;
+          if (Object.prototype.hasOwnProperty.call(data, 'lastResult')) state.lastResult = data.lastResult || null;
+          if (data.lastJoke) state.lastJoke = data.lastJoke;
+        }
 
         if (state.activeResponderId && !state.players.some((p) => p.id === state.activeResponderId)) {
           state.activeResponderId = null;
@@ -1416,14 +1472,36 @@
       }
 
       async function pressBuzzer(playerId) {
+        if (!playerId || buzzLock) return;
+        if (state.status !== 'waiting_buzz' || state.activeResponderId) return;
+        buzzLock = true;
         playSound('buzz');
+
+        // Мгновенный оптимистичный отклик на телефоне (не ждём round-trip сети)
+        state.activeResponderId = playerId;
+        state.status = 'answering';
+        updatePlayerUI();
+
+        try {
+          if (localChannel) localChannel.postMessage({ type: 'BUZZ_LOCAL', room: state.roomCode, playerId });
+        } catch {}
+
         if (fbBridge && typeof fbBridge.buzz === 'function') {
           try {
-            const handled = await fbBridge.buzz(state.roomCode, playerId);
-            if (handled) return;
-          } catch {}
+            const res = await fbBridge.buzz(state.roomCode, playerId);
+            if (res && res.winnerId && res.winnerId !== playerId) {
+              state.activeResponderId = res.winnerId;
+              state.status = 'answering';
+              updatePlayerUI();
+            }
+          } catch {
+            await writeRoomToCloud({ status: 'answering', activeResponderId: playerId }, true);
+          }
+        } else {
+          await writeRoomToCloud({ status: 'answering', activeResponderId: playerId }, true);
         }
-        handleLocalBuzz(playerId, false);
+
+        setTimeout(() => { buzzLock = false; }, 350);
       }
 
       function handleLocalPlayerJoin(id, name, online = true) {
@@ -1492,12 +1570,14 @@
           try {
             if (localChannel) localChannel.postMessage({ type: 'KICK_LOCAL', room: state.roomCode, id: playerId });
           } catch {}
+          if (fbBridge && typeof fbBridge.removePlayer === 'function') {
+            fbBridge.removePlayer(state.roomCode, playerId).catch(() => {});
+          }
           writeRoomToCloud({
-            players: state.players,
             kickedIds: state.kickedIds,
             status: state.status,
             activeResponderId: state.activeResponderId
-          });
+          }, true);
         }
       }
 
@@ -1532,13 +1612,15 @@
           try {
             if (localChannel) localChannel.postMessage({ type: 'CLEAR_PLAYERS_LOCAL', room: state.roomCode, clearedAt: state.clearedAt });
           } catch {}
+          if (fbBridge && typeof fbBridge.clearPlayers === 'function') {
+            fbBridge.clearPlayers(state.roomCode).catch(() => {});
+          }
           writeRoomToCloud({
-            players: [],
             kickedIds: state.kickedIds,
             clearedAt: state.clearedAt,
             status: state.status,
             activeResponderId: null
-          });
+          }, true);
         }
       }
 
@@ -1549,7 +1631,9 @@
         renderScoreboard();
         renderPlayersModalList();
         updatePlayerUI();
-        writeRoomToCloud({ players: state.players });
+        if (fbBridge && typeof fbBridge.upsertPlayer === 'function') {
+          fbBridge.upsertPlayer(state.roomCode, p).catch(() => {});
+        }
         showToast(`${p.name}: ${delta > 0 ? '+' + delta : delta}`);
       }
 
@@ -1990,10 +2074,23 @@
           applyRemoteRoomState(Object.assign({}, cached, { players: state.players, kickedIds: state.kickedIds }));
         }
 
+        const playerRecord = {
+          id: playerId,
+          name: cleanName,
+          score: existing ? Number(existing.score || 0) : 0,
+          online: true,
+          lastSeen: Date.now(),
+          joinedAt: existing ? Number(existing.joinedAt || Date.now()) : Date.now(),
+          rejoinedAfterClear: true
+        };
         try {
           if (localChannel) localChannel.postMessage({ type: 'JOIN_LOCAL', room: cleanRoom, id: playerId, name: cleanName, online: true });
         } catch {}
-        writeRoomToCloud({ players: state.players, kickedIds: state.kickedIds });
+        if (fbBridge && typeof fbBridge.upsertPlayer === 'function') {
+          fbBridge.upsertPlayer(cleanRoom, playerRecord).catch(() => {});
+        }
+        writeRoomToCloud({ kickedIds: state.kickedIds }, true);
+        startPlayerHeartbeat();
         renderScoreboard();
         renderPlayersModalList();
         updatePlayerUI();
@@ -2014,7 +2111,9 @@
         try {
           if (localChannel) localChannel.postMessage({ type: 'RENAME_LOCAL', room: state.roomCode, id: state.myPlayerId, name: cleanName });
         } catch {}
-        writeRoomToCloud({ players: state.players });
+        if (fbBridge && typeof fbBridge.upsertPlayer === 'function') {
+          fbBridge.upsertPlayer(state.roomCode, me || { id: state.myPlayerId, name: cleanName, score: 0, online: true, lastSeen: Date.now() }).catch(() => {});
+        }
         renderScoreboard();
         renderPlayersModalList();
         updatePlayerUI();
@@ -2311,7 +2410,21 @@
         });
         on('saveLiveNameBtn', 'click', () => renameCurrentPlayer($('liveRenameInput').value));
         on('cancelLiveNameBtn', 'click', () => $('liveRenameBox').classList.add('hidden'));
-        on('bigBuzzerBtn', 'click', () => { if (state.myPlayerId) pressBuzzer(state.myPlayerId); });
+        const buzzEl = $('bigBuzzerBtn');
+        if (buzzEl) {
+          let pointerFired = false;
+          buzzEl.addEventListener('pointerdown', (e) => {
+            if (buzzEl.disabled || !state.myPlayerId) return;
+            e.preventDefault();
+            pointerFired = true;
+            pressBuzzer(state.myPlayerId);
+            setTimeout(() => { pointerFired = false; }, 250);
+          }, { passive: false });
+          buzzEl.addEventListener('click', (e) => {
+            if (pointerFired) { e.preventDefault(); return; }
+            if (!buzzEl.disabled && state.myPlayerId) pressBuzzer(state.myPlayerId);
+          });
+        }
         on('remoteMicBtn', 'click', () => startSpeechRecognition('remoteAnswerInput'));
         on('submitRemoteAnswerBtn', 'click', async () => {
           const ans = ($('remoteAnswerInput').value || '').trim();
@@ -2347,7 +2460,11 @@
           $('newPlayerName').value = '';
           renderPlayersModalList();
           renderScoreboard();
-          writeRoomToCloud({ players: state.players, kickedIds: state.kickedIds });
+          const added = state.players[state.players.length - 1];
+          if (added && fbBridge && typeof fbBridge.upsertPlayer === 'function') {
+            fbBridge.upsertPlayer(state.roomCode, added).catch(() => {});
+          }
+          writeRoomToCloud({ kickedIds: state.kickedIds }, true);
         });
 
         on('openQrBtn', 'click', () => {
@@ -2403,43 +2520,104 @@
           let currentCode = null;
           let connectedRefUnsub = null;
 
-          const getRoomRef = (code) => dbMod.ref(db, 'rooms/' + String(code || 'NEWY').toUpperCase());
+          const cleanCode = (code) => String(code || 'NEWY').toUpperCase();
+          const getMetaRef = (code) => dbMod.ref(db, 'rooms/' + cleanCode(code) + '/meta');
+          const getPlayersRef = (code) => dbMod.ref(db, 'rooms/' + cleanCode(code) + '/players');
+          const getPlayerRef = (code, id) => dbMod.ref(db, 'rooms/' + cleanCode(code) + '/players/' + id);
+
+          let latestMeta = {};
+          let latestPlayersMap = {};
+
+          const emitCombined = (cb) => {
+            cb(Object.assign({}, latestMeta, { playersMap: latestPlayersMap }));
+          };
 
           fbBridge = {
             subscribe(code, cb) {
-              const clean = String(code || 'NEWY').toUpperCase();
+              const clean = cleanCode(code);
               if (currentUnsub && currentCode === clean) return;
               if (currentUnsub) {
                 try { currentUnsub(); } catch {}
                 currentUnsub = null;
               }
               currentCode = clean;
-              const roomRef = getRoomRef(clean);
-              currentUnsub = dbMod.onValue(
-                roomRef,
+              latestMeta = {};
+              latestPlayersMap = {};
+
+              const metaRef = getMetaRef(clean);
+              const playersRef = getPlayersRef(clean);
+
+              const unsubMeta = dbMod.onValue(
+                metaRef,
                 (snap) => {
-                  const val = snap.val();
-                  if (val) cb(val);
+                  latestMeta = snap.val() || {};
+                  emitCombined(cb);
                 },
                 (err) => {
                   setSyncBadge(false, 'Ошибка Firebase');
                   showError('Firebase Realtime DB: ' + (err?.message || err));
                 }
               );
+
+              const unsubPlayers = dbMod.onValue(
+                playersRef,
+                (snap) => {
+                  latestPlayersMap = snap.val() || {};
+                  emitCombined(cb);
+                },
+                () => {}
+              );
+
+              currentUnsub = () => {
+                try { unsubMeta(); } catch {}
+                try { unsubPlayers(); } catch {}
+              };
+
+              if (pollTimer) clearInterval(pollTimer);
+              pollTimer = setInterval(async () => {
+                try {
+                  const [mSnap, pSnap] = await Promise.all([dbMod.get(metaRef), dbMod.get(playersRef)]);
+                  latestMeta = mSnap.val() || {};
+                  latestPlayersMap = pSnap.val() || {};
+                  emitCombined(cb);
+                } catch {}
+              }, 2500);
             },
-            write(code, payload) {
-              return dbMod.set(getRoomRef(code), payload);
+            writeMeta(code, payload) {
+              return dbMod.update(getMetaRef(code), payload);
+            },
+            upsertPlayer(code, player) {
+              if (!player || !player.id) return Promise.resolve();
+              const pRef = getPlayerRef(code, player.id);
+              try {
+                dbMod.onDisconnect(pRef).update({ online: false, lastSeen: Date.now() }).catch(() => {});
+              } catch {}
+              return dbMod.set(pRef, player);
+            },
+            heartbeatPlayer(code, playerId) {
+              if (!playerId) return Promise.resolve();
+              return dbMod.update(getPlayerRef(code, playerId), { online: true, lastSeen: Date.now() });
+            },
+            removePlayer(code, playerId) {
+              return dbMod.remove(getPlayerRef(code, playerId));
+            },
+            clearPlayers(code) {
+              return dbMod.remove(getPlayersRef(code));
             },
             buzz(code, playerId) {
-              return dbMod.runTransaction(getRoomRef(code), (curr) => {
-                if (!curr) return curr;
-                if (curr.status !== 'waiting_buzz' || curr.activeResponderId) return curr;
-                return Object.assign({}, curr, {
+              const metaRef = getMetaRef(code);
+              return dbMod.runTransaction(metaRef, (curr) => {
+                const base = curr || {};
+                if (base.activeResponderId) return base;
+                return Object.assign({}, base, {
                   status: 'answering',
                   activeResponderId: playerId,
                   updatedAt: Date.now()
                 });
-              }).then((res) => Boolean(res?.committed));
+              }).then((res) => {
+                const finalVal = res?.snapshot?.val() || {};
+                return { committed: Boolean(res?.committed), winnerId: finalVal.activeResponderId || playerId };
+              });
             }
           };
 
@@ -2458,6 +2636,18 @@
           setSyncBadge(false, 'Локально');
           showError('Не удалось загрузить Firebase SDK: ' + (err?.message || err));
         }
+      }
+
+      function startPlayerHeartbeat() {
+        if (heartbeatTimer) clearInterval(heartbeatTimer);
+        heartbeatTimer = setInterval(() => {
+          if (!state.myPlayerId) return;
+          const me = state.players.find((p) => p.id === state.myPlayerId);
+          if (me) me.lastSeen = Date.now();
+          if (fbBridge && typeof fbBridge.heartbeatPlayer === 'function') {
+            fbBridge.heartbeatPlayer(state.roomCode, state.myPlayerId).catch(() => {});
+          }
+        }, 15000);
       }
 
       document.addEventListener('DOMContentLoaded', () => {

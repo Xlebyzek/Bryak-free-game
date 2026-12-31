@@ -1491,11 +1491,11 @@
 
       async function pressBuzzer(playerId) {
         if (!playerId || buzzLock) return;
-        if (state.status !== 'waiting_buzz' || state.activeResponderId) return;
+        if (state.status !== 'waiting_buzz' && state.status !== 'answering') return;
+        if (state.activeResponderId && state.activeResponderId !== playerId) return;
         buzzLock = true;
         playSound('buzz');
 
-        // Мгновенный оптимистичный отклик на телефоне (не ждём round-trip сети)
         state.activeResponderId = playerId;
         state.status = 'answering';
         updatePlayerUI();
@@ -1506,20 +1506,23 @@
 
         if (fbBridge && typeof fbBridge.buzz === 'function') {
           try {
-            const res = await fbBridge.buzz(state.roomCode, playerId);
+            const res = await Promise.race([
+              fbBridge.buzz(state.roomCode, playerId),
+              new Promise((resolve) => setTimeout(() => resolve({ committed: false, timeout: true }), 1200))
+            ]);
             if (res && res.committed && res.winnerId && res.winnerId !== playerId) {
               state.activeResponderId = res.winnerId;
               state.status = 'answering';
               updatePlayerUI();
             }
           } catch {
-            await writeRoomToCloud({ status: 'answering', activeResponderId: playerId }, true);
+            writeRoomToCloud({ status: 'answering', activeResponderId: playerId }, true).catch(() => {});
           }
         } else {
-          await writeRoomToCloud({ status: 'answering', activeResponderId: playerId }, true);
+          writeRoomToCloud({ status: 'answering', activeResponderId: playerId }, true).catch(() => {});
         }
 
-        setTimeout(() => { buzzLock = false; }, 80);
+        setTimeout(() => { buzzLock = false; }, 120);
       }
 
       function handleLocalPlayerJoin(id, name, online = true) {
@@ -2375,54 +2378,9 @@
           btn.addEventListener('click', () => selectTone(btn.dataset.tone));
         });
 
-        let lastDocTouchAction = 0;
-        const handleButtonAction = (target) => {
-          if (!target || target.disabled) return false;
-          if (target.matches('button[data-cat][data-q]')) {
-            openQuestion(Number(target.dataset.cat), Number(target.dataset.q));
-            return true;
-          } else if (target.matches('button[data-kick-tv]')) {
-            kickPlayer(target.dataset.kickTv);
-            return true;
-          } else if (target.matches('button[data-score-delta]')) {
-            adjustPlayerScore(target.dataset.playerId, Number(target.dataset.scoreDelta));
-            return true;
-          } else if (target.matches('button[data-sim-buzz]')) {
-            const modal = $('questionModal');
-            if (modal && !modal.classList.contains('hidden') && !state.activeResponderId) {
-              handleLocalBuzz(target.dataset.simBuzz);
-            } else {
-              showToast('Сначала выбери вопрос на табло!');
-            }
-            return true;
-          } else if (target.matches('button[data-pick]')) {
-            handleLocalBuzz(target.dataset.pick);
-            return true;
-          } else if (target.matches('button[data-rm-player]')) {
-            kickPlayer(target.dataset.rmPlayer);
-            return true;
-          } else if (target.matches('button[data-recent-name]')) {
-            const input = $('playerNameInput');
-            if (input) { input.value = target.dataset.recentName || ''; input.focus(); }
-            return true;
-          }
-          return false;
-        };
-
-        document.addEventListener('pointerdown', (e) => {
-          const target = e.target.closest('button');
-          if (!target || target.disabled || target.id === 'bigBuzzerBtn') return;
-          if (e.pointerType === 'touch') {
-            if (handleButtonAction(target)) {
-              lastDocTouchAction = performance.now();
-            }
-          }
-        }, { passive: true });
-
         document.addEventListener('click', (e) => {
           const target = e.target.closest('button');
-          if (!target) return;
-          if (performance.now() - lastDocTouchAction < 350 && target.matches('button[data-cat],button[data-kick-tv],button[data-score-delta],button[data-sim-buzz],button[data-pick],button[data-rm-player],button[data-recent-name]')) return;
+          if (!target || target.disabled) return;
 
           if (target.matches('button[data-cat][data-q]')) {
             openQuestion(Number(target.dataset.cat), Number(target.dataset.q));
@@ -2476,21 +2434,21 @@
         on('cancelLiveNameBtn', 'click', () => $('liveRenameBox').classList.add('hidden'));
         const buzzEl = $('bigBuzzerBtn');
         if (buzzEl) {
-          let lastBuzzAt = 0;
-          const fireInstantBuzz = (e) => {
+          let buzzFiredGuard = 0;
+          const triggerBuzz = (e) => {
             if (buzzEl.disabled || !state.myPlayerId) return;
-            const now = performance.now();
-            if (now - lastBuzzAt < 120) return;
-            lastBuzzAt = now;
-            if (e && e.cancelable) e.preventDefault();
+            const now = Date.now();
+            if (now - buzzFiredGuard < 220) return;
+            buzzFiredGuard = now;
+            if (e && e.type === 'pointerdown' && e.pointerType === 'mouse') return;
             pressBuzzer(state.myPlayerId);
           };
-          buzzEl.addEventListener('touchstart', fireInstantBuzz, { passive: false });
-          buzzEl.addEventListener('pointerdown', fireInstantBuzz, { passive: false });
-          buzzEl.addEventListener('mousedown', fireInstantBuzz);
+          buzzEl.addEventListener('pointerdown', (e) => {
+            if (e.pointerType !== 'mouse') triggerBuzz(e);
+          }, { passive: true });
           buzzEl.addEventListener('click', (e) => {
-            if (performance.now() - lastBuzzAt < 160) { e.preventDefault(); return; }
-            fireInstantBuzz(e);
+            if (Date.now() - buzzFiredGuard < 260) return;
+            triggerBuzz(e);
           });
         }
         on('remoteMicBtn', 'click', () => startSpeechRecognition('remoteAnswerInput'));
